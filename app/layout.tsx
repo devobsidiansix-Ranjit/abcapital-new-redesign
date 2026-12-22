@@ -1,5 +1,6 @@
 import { Poppins, Roboto } from "next/font/google";
 import "./style.css";
+import SmoothScroll from "@/components/SmoothScroll";
 
 const headingFont = Poppins({
   subsets: ["latin"],
@@ -24,7 +25,9 @@ export const metadata = {
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`${headingFont.variable} ${bodyFont.variable}`}>
-      <body>{children}</body>
+      <body>
+        <SmoothScroll>{children}</SmoothScroll>
+      </body>
     </html>
   );
 }

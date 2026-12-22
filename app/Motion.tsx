@@ -2,8 +2,7 @@
 import { useEffect, useRef } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import Lenis from "lenis";
-import "lenis/dist/lenis.css";
+import { useLenis } from "@/components/SmoothScroll";
 
 export function InfinityMark() {
   return (
@@ -33,15 +32,20 @@ export function InfinityMark() {
 
 export default function Motion() {
   const ref = useRef<HTMLCanvasElement>(null);
+  const lenis = useLenis();
+
+  // Keep ScrollTrigger in sync with the site-wide Lenis instance
+  useEffect(() => {
+    if (!lenis) return;
+    gsap.registerPlugin(ScrollTrigger);
+    return lenis.on("scroll", ScrollTrigger.update);
+  }, [lenis]);
 
   useEffect(() => {
     gsap.registerPlugin(ScrollTrigger);
     const media = gsap.matchMedia();
 
     media.add("(prefers-reduced-motion: no-preference)", () => {
-      const lenis = new Lenis({ anchors: true, autoRaf: true });
-      lenis.on("scroll", ScrollTrigger.update);
-
       // Top scroll progress bar
       gsap.to(".scroll-progress", {
         scaleX: 1,
@@ -118,7 +122,6 @@ export default function Motion() {
         });
       });
 
-      return () => lenis.destroy();
     });
 
     media.add(

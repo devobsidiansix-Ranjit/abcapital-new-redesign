@@ -1,6 +1,25 @@
 @import "tailwindcss";
+@plugin "tailwindcss-animate";
 
 @theme {
+  /* AB Capital rebuild tokens (scoped via .ab-site) */
+  --color-brand: #01686a;
+  --color-brand-dark: #014a4c;
+  --color-brand-deep: #01393a;
+  --color-mint: #deebeb;
+  --color-mist: #f7f9fb;
+  --color-abink: #1e293b;
+  --color-body: #334155;
+  --color-whatsapp: #25d366;
+  --color-abgold: #f5b301;
+  --font-display: "Poppins", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  --container-container: 1280px;
+  --animate-marquee: marquee var(--duration) linear infinite;
+  @keyframes marquee {
+    from { transform: translateX(0); }
+    to { transform: translateX(calc(-100% - var(--gap))); }
+  }
   --color-ink: #082f30;
   --color-teal: #01686a;
   --color-pale: #deebeb;
@@ -58,3 +77,57 @@
     animation: none !important;
   }
 }
+
+
+/* ===== AB Capital rebuild (scoped to .ab-site) ===== */
+@layer base {
+  .ab-site { color: var(--color-body); background: #fff; font-family: -apple-system, "system-ui", "Segoe UI", Roboto, sans-serif; }
+  .ab-site h1, .ab-site h2, .ab-site h3, .ab-site h4 { color: var(--color-abink); font-family: var(--font-display); letter-spacing: normal; }
+}
+
+@utility container-x { width: 100%; max-width: 1140px; margin-inline: auto; padding-inline: 20px; }
+@utility section-y { padding-block: 64px; @media (width < 768px) { padding-block: 44px; } }
+@utility btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  border-radius: 6px; padding: 12px 26px; font-family: var(--font-display); font-weight: 500;
+  font-size: 15px; line-height: 1.2;
+  transition: transform 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+  &:hover { transform: translateY(-1px); }
+}
+@utility btn-dark { background: linear-gradient(180deg, #0d3b3c, #032223); color: #fff; border: 1px solid rgb(255 255 255 / 0.25); box-shadow: 0 6px 14px rgb(1 57 58 / 0.25); }
+@utility btn-light { background: #fff; color: var(--color-brand); border: 1px solid #fff; }
+@utility btn-outline-light { color: #fff; border: 1px solid rgb(255 255 255 / 0.6); background: rgb(1 57 58 / 0.55); }
+@utility card { background: #fff; border-radius: 14px; box-shadow: 0 10px 30px rgb(15 23 42 / 0.08); }
+
+.ab-site .prose-ab p { margin-bottom: 1em; line-height: 1.75; }
+.ab-site .prose-ab ul { list-style: disc; padding-left: 1.25rem; margin-bottom: 1em; }
+.ab-site .prose-ab li { margin-bottom: 0.4em; line-height: 1.65; }
+.ab-site .prose-ab strong { color: var(--color-abink); }
+
+@keyframes ab-marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+.ab-site .ab-marquee-track { animation: ab-marquee 40s linear infinite; }
+.ab-site .marquee:hover .ab-marquee-track { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) { .ab-site .ab-marquee-track { animation: none; } }
+
+/* Soft background glow: a radial gradient in the element's text colour. Same look as a blurred
+   circle but without a filter, so it costs nothing to repaint while scrolling. */
+.ab-glow { background: radial-gradient(closest-side, currentColor, transparent); }
+
+/* Custom cursor: one dot. Mint + difference blend on dark surfaces, brand teal + multiply on light,
+   solid gold "Drag" bubble over draggable strips (later rules win at equal specificity). */
+.ab-cursor { background: #6ff3e4; mix-blend-mode: difference; transition: background-color .3s; }
+.ab-cursor[data-theme="light"] { background: var(--color-brand); mix-blend-mode: multiply; }
+.ab-cursor[data-state="drag"] { background: var(--color-abgold); mix-blend-mode: normal; box-shadow: 0 10px 30px rgb(0 0 0 / .25); }
+.ab-cursor .ab-cursor-label { opacity: 0; transition: opacity .2s; }
+.ab-cursor[data-state="drag"] .ab-cursor-label { opacity: 1; transition-delay: .12s; }
+
+/* Reviews: two vertical columns drifting in opposite directions, paused on hover */
+@keyframes ab-marquee-y { from { transform: translateY(0); } to { transform: translateY(-50%); } }
+.ab-site .ab-review-col { animation: ab-marquee-y var(--ab-dur, 38s) linear infinite; }
+.ab-site .ab-review-col.is-reverse { animation-direction: reverse; }
+.ab-site .ab-review-wall:hover .ab-review-col { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) { .ab-site .ab-review-col { animation: none; } }
+
+.ab-site details > summary { list-style: none; cursor: pointer; }
+.ab-site details > summary::-webkit-details-marker { display: none; }
+.ab-site details[open] .faq-icon { transform: rotate(45deg); }
