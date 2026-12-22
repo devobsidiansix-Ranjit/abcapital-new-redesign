@@ -113,20 +113,78 @@
    circle but without a filter, so it costs nothing to repaint while scrolling. */
 .ab-glow { background: radial-gradient(closest-side, currentColor, transparent); }
 
-/* Custom cursor: one dot. Mint + difference blend on dark surfaces, brand teal + multiply on light,
-   solid gold "Drag" bubble over draggable strips (later rules win at equal specificity). */
-.ab-cursor { background: #6ff3e4; mix-blend-mode: difference; transition: background-color .3s; }
-.ab-cursor[data-theme="light"] { background: var(--color-brand); mix-blend-mode: multiply; }
-.ab-cursor[data-state="drag"] { background: var(--color-abgold); mix-blend-mode: normal; box-shadow: 0 10px 30px rgb(0 0 0 / .25); }
-.ab-cursor .ab-cursor-label { opacity: 0; transition: opacity .2s; }
-.ab-cursor[data-state="drag"] .ab-cursor-label { opacity: 1; transition-delay: .12s; }
 
-/* Reviews: two vertical columns drifting in opposite directions, paused on hover */
-@keyframes ab-marquee-y { from { transform: translateY(0); } to { transform: translateY(-50%); } }
-.ab-site .ab-review-col { animation: ab-marquee-y var(--ab-dur, 38s) linear infinite; }
-.ab-site .ab-review-col.is-reverse { animation-direction: reverse; }
-.ab-site .ab-review-wall:hover .ab-review-col { animation-play-state: paused; }
-@media (prefers-reduced-motion: reduce) { .ab-site .ab-review-col { animation: none; } }
+/* ===== Home redesign: charcoal and copper system ===== */
+@theme {
+  --color-char: #1b1b1c;
+  --color-char-2: #232325;
+  --color-fog: #eef0f1;
+  --color-silver: #d3d7da;
+  --color-copper: #e58a57;
+  --color-copper-deep: #a8512a;
+  --color-ash: #5d6064;
+  --color-rule: #444547;
+  --color-sand: #d0cdc9;
+  --color-cocoa: #210d03;
+  --font-sg: var(--font-schibsted), "Helvetica Neue", Arial, sans-serif;
+  --ease-panel: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-wipe: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-reveal: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@layer base {
+  .abh { font-family: var(--font-sg); color: var(--color-char); background: #fff; font-feature-settings: "ss01"; }
+  .abh h1, .abh h2, .abh h3, .abh h4 { font-family: var(--font-sg); color: inherit; letter-spacing: -0.035em; font-weight: 500; }
+  .abh :focus-visible { outline: 3px solid var(--color-copper); outline-offset: 3px; border-radius: 2px; }
+}
+
+@utility wrap { width: 100%; max-width: calc(1296px + 2 * var(--gx)); margin-inline: auto; padding-inline: var(--gx); --gx: 20px; @media (width >= 768px) { --gx: 40px; } @media (width >= 1100px) { --gx: 72px; } }
+@utility sec { padding-block: 72px; @media (width >= 768px) { padding-block: 96px; } @media (width >= 1100px) { padding-block: 140px; } }
+@utility t-display { font-size: clamp(44px, 7.2vw, 104px); line-height: 1; letter-spacing: -0.035em; }
+@utility t-h2 { font-size: clamp(34px, 4.6vw, 68px); line-height: 1.05; letter-spacing: -0.035em; }
+@utility t-h3 { font-size: clamp(24px, 2.6vw, 40px); line-height: 1.1; letter-spacing: -0.03em; }
+@utility t-body { font-size: clamp(17px, 1.3vw, 19px); line-height: 1.5; max-width: 68ch; }
+@utility t-eyebrow { font-size: 13px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; }
+/* Schibsted's tabular figures widen commas and points, so keep proportional lining figures. */
+@utility tnum { font-variant-numeric: lining-nums; white-space: nowrap; }
+@utility b-copper {
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; padding: 0 24px;
+  border-radius: 6px; background: var(--color-copper); color: var(--color-cocoa); font-weight: 500; font-size: 16px;
+  transition: background-color 150ms ease-out;
+  &:hover { background: #f09c6b; }
+}
+@utility b-ghost {
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; padding: 0 24px;
+  border-radius: 6px; border: 1px solid currentColor; font-weight: 500; font-size: 16px;
+  transition: background-color 150ms ease-out, color 150ms ease-out;
+}
+
+@layer components {
+/* Hero scroll cue: a copper tick running down a hairline. */
+.abh-cue { animation: abh-cue 1.8s cubic-bezier(0.65, 0, 0.35, 1) infinite; }
+
+/* Open-in-place panels (grid rows 0fr -> 1fr). */
+.abh-reveal { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: 0fr; transition: grid-template-rows 350ms var(--ease-panel); }
+.abh-reveal[data-open="true"] { grid-template-rows: 1fr; }
+.abh-reveal > * { overflow: hidden; min-height: 0; }
+
+/* Package panel text swap (200 ms). */
+.abh-swap { animation: abh-swap 200ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+
+/* Tool tiles fill from the edge the pointer entered. */
+.abh-tile-fill { transition: transform 350ms var(--ease-panel); }
+
+.abh details > summary { list-style: none; cursor: pointer; }
+.abh details > summary::-webkit-details-marker { display: none; }
+
+}
+@keyframes abh-cue { from { transform: translateY(-100%); } to { transform: translateY(200%); } }
+@keyframes abh-swap { from { opacity: 0; transform: translateY(6px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .abh-reveal, .abh-tile-fill { transition: none; }
+  .abh-cue { animation: none; }
+}
 
 .ab-site details > summary { list-style: none; cursor: pointer; }
 .ab-site details > summary::-webkit-details-marker { display: none; }

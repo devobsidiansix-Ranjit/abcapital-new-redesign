@@ -1,4 +1,4 @@
-import { Poppins, Roboto } from "next/font/google";
+import { Poppins, Roboto, Schibsted_Grotesk } from "next/font/google";
 import "./style.css";
 import SmoothScroll from "@/components/SmoothScroll";
 
@@ -16,6 +16,14 @@ const bodyFont = Roboto({
   display: "swap",
 });
 
+/** Home page redesign typeface (charcoal and copper system). */
+const schibsted = Schibsted_Grotesk({
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
+  variable: "--font-schibsted",
+  display: "swap",
+});
+
 export const metadata = {
   title: "AB Capital Services | Business setup in Dubai",
   description:
@@ -24,7 +32,7 @@ export const metadata = {
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${headingFont.variable} ${bodyFont.variable}`}>
+    <html lang="en" className={`${headingFont.variable} ${bodyFont.variable} ${schibsted.variable}`}>
       <body>
         <SmoothScroll>{children}</SmoothScroll>
       </body>
