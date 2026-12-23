@@ -1,9 +1,9 @@
 import * as THREE from "three";
 
 /**
- * Founder portrait in WebGL. At rest the photo sits in a soft teal duotone and breathes with a
- * slow liquid drift. Under the pointer a soft pool of full colour opens, its edge flowing like ink;
- * moving fast bends the picture around the cursor and splits the colour a touch. The pool
+ * Founder portrait in WebGL, always in its own colours. At rest it breathes with a slow liquid
+ * drift. Under the pointer a pool of liquid opens: rings roll outward and a current flows through
+ * the picture; moving fast drags it along with the cursor. The pool
  * follows with a lag and closes again when the pointer leaves. Object-cover framing is done in the
  * shader so it lines up with the <img> underneath, which stays as the fallback.
  */
@@ -42,31 +42,26 @@ const fragment = /* glsl */ `
     float aspect = uRes.x / uRes.y;
     vec2 uv = vUv;
 
-    // slow liquid drift
-    uv += (vec2(noise(uv * 3.0 + uTime * 0.15), noise(uv * 3.0 - uTime * 0.12 + 4.0)) - 0.5) * 0.006;
+    // slow liquid drift, barely visible at rest
+    uv += (vec2(noise(uv * 3.0 + uTime * 0.15), noise(uv * 3.0 - uTime * 0.12 + 4.0)) - 0.5) * 0.004;
 
-    // bend around the cursor while it moves
+    // under the pointer: a pool of liquid with rings rolling outward and a flowing current
     vec2 d = (vUv - uMouse) * vec2(aspect, 1.0);
     float dist = length(d);
+    float pool = exp(-dist * dist * 9.0) * uOpen;
+    vec2 dir = dist > 0.0001 ? d / dist : vec2(0.0);
+    float ring = sin(dist * 46.0 - uTime * 4.5);
+    uv += dir * ring * 0.006 * pool;
+    vec2 flow = vec2(noise(vUv * 6.0 + uTime * 0.6), noise(vUv * 6.0 - uTime * 0.5 + 9.0)) - 0.5;
+    uv += flow * 0.028 * pool;
+
+    // moving fast drags the picture along with the cursor
     float pull = exp(-dist * dist * 14.0) * uVel;
     uv -= d * pull * 0.08;
 
+    // the photo keeps its own colours throughout
     vec2 t = clamp(cover(uv), vec2(0.001), vec2(0.999));
-    float k = 0.004 * pull;
-    vec3 col = vec3(texture2D(uTex, t + vec2(k, 0.0)).r, texture2D(uTex, t).g, texture2D(uTex, t - vec2(k, 0.0)).b);
-
-    // teal duotone at rest
-    float l = dot(col, vec3(0.299, 0.587, 0.114));
-    vec3 duo = mix(vec3(0.004, 0.18, 0.19), vec3(0.80, 0.95, 0.92), smoothstep(0.02, 0.98, l));
-
-    // a soft pool of colour under the pointer; its edge is shaped by drifting noise so it flows
-    // like ink rather than forming a ring, and it fades out without any outline
-    vec2 q = vUv * 2.6;
-    float n = noise(q + uTime * 0.25) * 0.6 + noise(q * 2.1 - uTime * 0.18) * 0.4;
-    float r = uOpen * (0.42 + (n - 0.5) * 0.22);
-    float m = 1.0 - smoothstep(r - 0.22, r + 0.04, dist);
-
-    gl_FragColor = vec4(mix(duo, col, m * uOpen), 1.0);
+    gl_FragColor = vec4(texture2D(uTex, t).rgb, 1.0);
   }
 `;
 
@@ -112,7 +107,7 @@ export async function mountPortrait(host: HTMLElement, src: string, { reduced, o
 
   // Touch has no hover: open the colour slowly on its own, centred on the face
   const touch = !matchMedia("(hover: hover) and (pointer: fine)").matches;
-  const m = { x: 0.5, y: 0.6, tx: 0.5, ty: 0.6, v: 0, open: 0, to: touch ? 1 : 0 };
+  const m = { x: 0.5, y: 0.6, tx: 0.5, ty: 0.6, v: 0, open: 0, to: 0 };
   const move = (e: PointerEvent) => {
     const r = host.getBoundingClientRect();
     const nx = (e.clientX - r.left) / r.width;
@@ -123,7 +118,7 @@ export async function mountPortrait(host: HTMLElement, src: string, { reduced, o
   };
   const enter = () => (m.to = 1);
   const leave = () => {
-    m.to = touch ? 1 : 0;
+    m.to = 0;
     m.tx = 0.5;
     m.ty = 0.6;
   };
@@ -158,7 +153,7 @@ export async function mountPortrait(host: HTMLElement, src: string, { reduced, o
     }
     uniforms.uMouse.value.set(m.x, m.y);
     uniforms.uVel.value = m.v;
-    uniforms.uOpen.value = reduced ? 1 : m.open;
+    uniforms.uOpen.value = reduced ? 0 : m.open;
     renderer.render(scene, camera);
     if (first) {
       first = false;

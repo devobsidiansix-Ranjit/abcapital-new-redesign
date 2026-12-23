@@ -58,8 +58,8 @@ function Rows({ rows, label, tall = false }: { rows: { logos: Logo[]; dir: 1 | -
       {rows.map((r, ri) => (
         <ul key={ri} data-track data-dir={r.dir} className="flex w-max gap-5 will-change-transform">
           {[...r.logos, ...r.logos].map((l, i) => (
-            <li key={i} aria-hidden={i >= r.logos.length} className={`grid shrink-0 place-items-center rounded-full border border-white bg-white/80 px-8 shadow-[0_10px_30px_-18px_rgba(1,72,74,0.5)] backdrop-blur ${tall ? "h-24 w-[220px]" : "h-20 w-[180px]"}`}>
-              <img src={asset(l.src)} alt={i < r.logos.length ? l.alt : ""} loading="lazy" className="max-h-[56%] max-w-full object-contain mix-blend-multiply grayscale transition-[filter] duration-500 hover:grayscale-0" />
+            <li key={i} aria-hidden={i >= r.logos.length} className={`grid shrink-0 place-items-center rounded-full border border-white bg-white/80 px-6 shadow-[0_10px_30px_-18px_rgba(1,72,74,0.5)] backdrop-blur ${tall ? "h-24 w-[230px] md:h-28 md:w-[280px]" : "h-20 w-[200px] md:h-24 md:w-[240px]"}`}>
+              <img src={asset(l.src)} alt={i < r.logos.length ? l.alt : ""} loading="lazy" className="max-h-[78%] max-w-[92%] scale-[1.08] object-contain [clip-path:inset(4.5%)] mix-blend-multiply grayscale transition-[filter] duration-500 hover:grayscale-0" />
             </li>
           ))}
         </ul>

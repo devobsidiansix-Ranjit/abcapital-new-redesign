@@ -18,8 +18,8 @@ const facts = [
 ];
 
 /**
- * About, led by the founder. His portrait is a WebGL plane in a teal duotone: point at it and a
- * circle of full colour opens under the cursor with a liquid edge, and the card tilts in 3D after
+ * About, led by the founder. His portrait is a WebGL plane in its own colours: point at it and a
+ * liquid ripple spreads under the cursor, and the card tilts in 3D after
  * the pointer. The portrait opens from a mask as it scrolls in; the sentence above carries the
  * FTA mark, which grows as you scroll, then the bio, mission and vision rise in turn.
  */
@@ -121,7 +121,7 @@ export function About() {
                 <div ref={gl} aria-hidden className={`absolute inset-0 cursor-crosshair transition-opacity duration-700 ${live ? "opacity-100" : "opacity-0"}`} />
                 <span aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-[#011f21]/85 to-transparent" />
                 <span className="pointer-events-none absolute left-5 top-5 rounded-full bg-white/85 px-4 py-2 text-[13px] font-medium text-char backdrop-blur">Founder</span>
-                <span className="pointer-events-none absolute right-5 top-5 hidden rounded-full bg-[#012f31]/60 px-3 py-2 text-[12px] text-white/85 backdrop-blur [@media(hover:hover)]:block">Hover for colour</span>
+                <span className="pointer-events-none absolute right-5 top-5 hidden rounded-full bg-[#012f31]/60 px-3 py-2 text-[12px] text-white/85 backdrop-blur [@media(hover:hover)]:block">Hover to ripple</span>
                 <div className="pointer-events-none absolute inset-x-6 bottom-6 text-white md:inset-x-8 md:bottom-8">
                   <span className="block overflow-hidden">
                     <span data-name className="block text-[clamp(30px,3vw,44px)] font-medium leading-[1.05] tracking-[-0.03em]">
