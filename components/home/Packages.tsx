@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { ChevronDown, Hand } from "lucide-react";
 import { Button } from "./Button";
 import { aed, packages } from "./data";
 
@@ -46,6 +47,9 @@ export function Packages() {
 
         <div className="mt-14 grid gap-10 lg:grid-cols-12 lg:gap-6">
           <div className="lg:col-span-5">
+            <p className="mb-4 flex items-center gap-2 text-[14px] text-ash lg:hidden">
+              <Hand size={15} aria-hidden className="text-[#01686a]" /> Tap a package to see what is included
+            </p>
             <ul data-static className="border-t border-silver">
               {packages.map((p, i) => {
                 const on = active === i;
@@ -75,13 +79,23 @@ export function Packages() {
                       aria-expanded={mOn}
                       aria-controls={`pkg-${i}`}
                       onClick={() => setMobileOpen(mOn ? null : i)}
-                      className="flex min-h-16 w-full items-center justify-between gap-4 py-4 text-left lg:hidden"
+                      className={`relative flex min-h-16 w-full items-center gap-4 py-4 pr-1 text-left transition-[padding] duration-300 lg:hidden ${mOn ? "pl-4" : "pl-0"}`}
                     >
-                      <span>
+                      <span aria-hidden className={`absolute inset-y-3 left-0 w-[3px] origin-top rounded-full bg-[#12a39a] transition-transform duration-300 ${mOn ? "scale-y-100" : "scale-y-0"}`} />
+                      <span className="min-w-0 flex-1">
                         <span className="block text-[20px] tracking-[-0.02em]">{p.name}</span>
                         <span className="block text-[15px] text-ash">{p.visas}</span>
                       </span>
-                      <span className="tnum text-[18px] font-medium">{aed(p.price)}</span>
+                      <span className="tnum text-[17px] font-medium">{aed(p.price)}</span>
+                      <span
+                        aria-hidden
+                        className={`grid size-9 shrink-0 place-items-center rounded-full transition-[background-color,color,box-shadow] duration-300 ${
+                          mOn ? "bg-[#01686a] text-white" : "text-[#01686a] shadow-[0_0_0_1px_rgba(1,104,106,0.3)]"
+                        }`}
+                      >
+                        <ChevronDown size={18} className={`transition-transform duration-300 ${mOn ? "rotate-180" : ""}`} />
+                      </span>
+                      <span className="sr-only">{mOn ? "Hide details" : "Show details"}</span>
                     </button>
                     <div id={`pkg-${i}`} className="abh-reveal lg:hidden" data-open={mOn}>
                       <div>
