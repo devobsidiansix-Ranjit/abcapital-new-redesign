@@ -4,16 +4,13 @@ import Link from "next/link";
 import { useEffect, useRef } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { infinityPath } from "./ribbon-path";
 import { aed, cost } from "./data";
 
 gsap.registerPlugin(ScrollTrigger);
 
-const LOOP = infinityPath(600, 220, 200);
-
 /**
- * The one pinned scene: the infinity ribbon unwinds and becomes two bars drawn to
- * scale (authority fee vs our fee). Figures never count. Under 768 px there is no
+ * The one pinned scene: two bars drawn to scale (authority fee vs our fee). Everything rises in when the section enters the viewport;
+ * the fill waits for the pin. Figures never count. Under 768 px there is no
  * pin: the bars grow once when the section comes into view.
  */
 export function CostScene() {
@@ -26,22 +23,39 @@ export function CostScene() {
     const mm = gsap.matchMedia();
 
     mm.add("(min-width: 768px) and (prefers-reduced-motion: no-preference)", () => {
+      const pin = el.querySelector<HTMLElement>("[data-pin]")!;
+
+      // 1. Entrance, as soon as the section enters the viewport: the figures and empty
+      //    bar tracks rise in. Nothing waits for the pin.
+      const enter = gsap.timeline({
+        defaults: { ease: "expo.out" },
+        scrollTrigger: { trigger: el, start: "top 82%", toggleActions: "play none none reverse" },
+      });
+      enter
+        .fromTo(q("[data-row]"), { y: 40, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 1.1, stagger: 0.1 }, 0);
+
+      // 2. Pinned: once the scene sits in the viewport it holds still, and scrolling
+      //    fills the two bars, drawn to scale.
+      //    On screens too short to hold the whole scene there is no pin: the bars fill
+      //    with the scroll while they cross the viewport, so they are never left empty.
+      const fits = pin.offsetHeight <= innerHeight;
+      const dl = el.querySelector("dl")!;
       const tl = gsap.timeline({
         defaults: { ease: "none" },
-        scrollTrigger: { trigger: q("[data-stage]")[0], start: "center center", end: "+=100%", pin: el.querySelector("[data-pin]"), scrub: 0.6 },
+        scrollTrigger: fits
+          ? { trigger: pin, start: "top top", end: "+=100%", pin, scrub: 0.6 }
+          : { trigger: dl, start: "top 85%", end: "bottom 55%", scrub: 0.6 },
       });
-      tl.fromTo(q("[data-loop]"), { strokeDashoffset: 0 }, { strokeDashoffset: -1, duration: 0.5 }, 0)
-        .fromTo(q("[data-loop-wrap]"), { opacity: 1, scale: 1 }, { opacity: 0, scale: 0.92, duration: 0.25 }, 0.3)
-        .fromTo(q("[data-bar='gov']"), { scaleX: 0 }, { scaleX: 1, duration: 0.4 }, 0.25)
-        .fromTo(q("[data-bar='ours']"), { scaleX: 0 }, { scaleX: 1, duration: 0.15 }, 0.6)
-        .fromTo(q("[data-total]"), { scaleX: 0 }, { scaleX: 1, duration: 0.2 }, 0.78)
-        .fromTo(q("[data-fig]"), { opacity: 0 }, { opacity: 1, duration: 0.1, stagger: 0.18 }, 0.42);
+      tl.fromTo(q("[data-bar='gov']"), { scaleX: 0 }, { scaleX: 1, duration: 0.4 }, 0.1)
+        .fromTo(q("[data-bar='ours']"), { scaleX: 0 }, { scaleX: 1, duration: 0.15 }, 0.5)
+        .fromTo(q("[data-total]"), { scaleX: 0 }, { scaleX: 1, duration: 0.2 }, 0.7)
+        .fromTo(q("[data-fig]"), { opacity: 0.35 }, { opacity: 1, duration: 0.1, stagger: 0.18 }, 0.3);
     });
 
     mm.add("(max-width: 767px) and (prefers-reduced-motion: no-preference)", () => {
       gsap.fromTo(q("[data-bar]"), { scaleX: 0 }, {
         scaleX: 1, duration: 0.9, ease: "expo.out", stagger: 0.08,
-        scrollTrigger: { trigger: q("[data-stage]")[0], start: "top 75%", once: true },
+        scrollTrigger: { trigger: q("[data-stage]")[0], start: "top 75%", toggleActions: "play none none reverse" },
       });
     });
 
@@ -52,8 +66,8 @@ export function CostScene() {
   const oursPct = (cost.ours / cost.total) * 100;
 
   return (
-    <section ref={root} className="bg-white" aria-labelledby="cost-title">
-      <div data-pin className="wrap sec">
+    <section ref={root} aria-labelledby="cost-title">
+      <div data-pin className="wrap py-[72px] md:py-[clamp(56px,9vh,110px)]">
         <div className="grid gap-10 lg:grid-cols-12 lg:gap-6">
           <div className="lg:col-span-5">
             <p className="t-eyebrow text-ash">What a setup costs</p>
@@ -72,16 +86,10 @@ export function CostScene() {
           </div>
 
           <div data-stage className="relative lg:col-span-6 lg:col-start-7 lg:self-center">
-            <div data-loop-wrap className="pointer-events-none absolute inset-x-0 -top-6 hidden md:block" aria-hidden>
-              <svg viewBox="0 0 600 220" className="w-full" fill="none">
-                <path data-loop d={LOOP} pathLength={1} strokeDasharray="1 1" stroke="#d3d7da" strokeWidth="14" strokeLinejoin="round" />
-                <path data-loop d={LOOP} pathLength={1} strokeDasharray="1 1" stroke="#e58a57" strokeWidth="2" transform="translate(0 5)" />
-              </svg>
-            </div>
 
-            <p className="text-[15px] text-ash">{cost.example}</p>
-            <dl className="mt-6 grid gap-8 md:mt-[150px]">
-              <div>
+            <p data-row className="text-[15px] text-ash">{cost.example}</p>
+            <dl className="mt-6 grid gap-8 md:mt-10">
+              <div data-row>
                 <div className="flex items-baseline justify-between gap-4">
                   <dt className="text-[17px]">Government and authority fee</dt>
                   <dd data-fig className="tnum text-[clamp(22px,2.2vw,32px)] font-medium tracking-[-0.02em]">{aed(cost.authority)}</dd>
@@ -90,7 +98,7 @@ export function CostScene() {
                   <div data-bar="gov" className="h-full origin-left bg-silver" style={{ width: `${govPct}%` }} />
                 </div>
               </div>
-              <div>
+              <div data-row>
                 <div className="flex items-baseline justify-between gap-4">
                   <dt className="text-[17px]">AB Capital processing fee</dt>
                   <dd data-fig className="tnum text-[clamp(22px,2.2vw,32px)] font-medium tracking-[-0.02em] text-copper-deep">{aed(cost.ours)}</dd>
@@ -99,7 +107,7 @@ export function CostScene() {
                   <div data-bar="ours" className="h-full origin-left bg-copper" style={{ width: `${oursPct}%` }} />
                 </div>
               </div>
-              <div>
+              <div data-row>
                 <div data-total className="h-px origin-left bg-char" />
                 <div className="mt-4 flex items-baseline justify-between gap-4">
                   <dt className="text-[17px] font-medium">Total payable</dt>

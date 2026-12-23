@@ -23,14 +23,14 @@ export function Cases() {
     mm.add("(prefers-reduced-motion: no-preference)", () => {
       gsap.fromTo(el.querySelectorAll("[data-ln]"), { yPercent: 105 }, {
         yPercent: 0, duration: 0.7, ease: "expo.out", stagger: 0.08,
-        scrollTrigger: { trigger: el, start: "top 80%", once: true },
+        scrollTrigger: { trigger: el, start: "top 80%", toggleActions: "play none none reverse" },
       });
     });
     return () => mm.revert();
   }, []);
 
   return (
-    <section id="cases" className="sec scroll-mt-20 bg-fog" aria-labelledby="cases-title">
+    <section id="cases" className="sec scroll-mt-20" aria-labelledby="cases-title">
       <div className="wrap">
         <div className="grid gap-6 lg:grid-cols-12">
           <p className="t-eyebrow text-ash lg:col-span-3 lg:pt-4">Case studies</p>

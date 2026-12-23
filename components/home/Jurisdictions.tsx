@@ -4,89 +4,246 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { ArrowUpRight } from "lucide-react";
+import { useLenis } from "@/components/SmoothScroll";
+import { Button } from "./Button";
 import { comparison, jurisdictions } from "./data";
+import type { JurisdictionScene } from "./jurisdiction-gl";
 
 gsap.registerPlugin(ScrollTrigger);
 
-/** Block skylines: x, width, height (of a 100-high box). The copper block is marked. */
-const skylines: Record<string, { x: number; w: number; h: number; copper?: boolean }[]> = {
-  mainland: [
-    { x: 4, w: 18, h: 46 }, { x: 24, w: 14, h: 64 }, { x: 40, w: 20, h: 92, copper: true }, { x: 62, w: 16, h: 58 }, { x: 80, w: 16, h: 38 },
-  ],
-  freezone: [
-    { x: 8, w: 22, h: 34 }, { x: 32, w: 18, h: 70, copper: true }, { x: 52, w: 24, h: 48 }, { x: 78, w: 14, h: 28 },
-  ],
-  offshore: [
-    { x: 22, w: 16, h: 22 }, { x: 40, w: 20, h: 44, copper: true }, { x: 62, w: 14, h: 18 },
-  ],
+/** The headline figure and three facts per jurisdiction, from the package prices and the comparison table. */
+const detail: Record<string, { figure: string; unit?: string; note: string; facts: [string, string][] }> = {
+  mainland: {
+    unit: "AED", figure: "19,990", note: "from, with 1 visa",
+    facts: [["Setup", "7 to 14 days"], ["Office", "Required"], ["Visas", "No space limit"]],
+  },
+  freezone: {
+    unit: "AED", figure: "4,999", note: "from, licence only",
+    facts: [["Setup", "3 to 7 days"], ["Office", "Flexi desk"], ["Visas", "By office size"]],
+  },
+  offshore: {
+    figure: "0 m²", note: "of office needed in the UAE",
+    facts: [["Setup", "5 to 10 days"], ["Office", "Not required"], ["Visas", "Not granted"]],
+  },
 };
 
-export function Jurisdictions() {
-  const root = useRef<HTMLElement>(null);
-  const [table, setTable] = useState(false);
+/** Callouts pinned to the 3D model. state: which layout they belong to (0, 1, 2). */
+const callouts = [
+  { anchor: "m-tower", state: 0, value: "2,500+", text: "business activities", side: "r" },
+  { anchor: "m-edge", state: 0, value: "UAE-wide", text: "trade and government work", side: "l" },
+  { anchor: "f-block", state: 1, value: "1,500+", text: "business activities", side: "r" },
+  { anchor: "f-ring", state: 1, value: "Flexi desk", text: "allotted by the free zone", side: "l" },
+  { anchor: "o-isle", state: 2, value: "0 m²", text: "office in the UAE", side: "r" },
+  { anchor: "o-sea", state: 2, value: "Abroad", text: "hold investments, trade outside", side: "l" },
+] as const;
 
+/** Setup time in days, from the comparison table, drawn on a 14 day dial. */
+const days: [number, number][] = [[7, 14], [3, 7], [5, 10]];
+
+export function Jurisdictions() {
+  const stage = useRef<HTMLDivElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const gl = useRef<JurisdictionScene | null>(null);
+  const pin = useRef<ScrollTrigger | null>(null);
+  const bars = useRef<(HTMLSpanElement | null)[]>([]);
+  const [active, setActive] = useState(0);
+  const [table, setTable] = useState(false);
+  const lenis = useLenis();
+
+  // WebGL city, loaded once the section comes near the viewport
   useEffect(() => {
-    const el = root.current;
+    const c = canvas.current;
+    if (!c) return;
+    let dead = false;
+    const io = new IntersectionObserver(([e]) => {
+      if (e.isIntersecting && !gl.current && !dead) {
+        import("./jurisdiction-gl").then(({ createJurisdictionScene }) => {
+          if (dead || gl.current) return;
+          try {
+            gl.current = createJurisdictionScene(c);
+            gl.current.setProgress(pin.current ? pin.current.progress * 2 : 0);
+            gl.current.setVisible(true);
+          } catch { /* no WebGL: the gradient card stays */ }
+        });
+      }
+      gl.current?.setVisible(e.isIntersecting);
+    }, { rootMargin: "200px" });
+    io.observe(c);
+    return () => { dead = true; io.disconnect(); gl.current?.dispose(); gl.current = null; };
+  }, []);
+
+  // Desktop: pin the stage and let the scroll drive the city and the copy
+  useEffect(() => {
+    const el = stage.current;
     if (!el) return;
     const mm = gsap.matchMedia();
-    mm.add("(prefers-reduced-motion: no-preference)", () => {
-      gsap.fromTo(el.querySelectorAll("[data-rise]"), { scaleY: 0.12 }, {
-        scaleY: 1, duration: 0.7, ease: "expo.out", stagger: 0.07,
-        scrollTrigger: { trigger: el.querySelector("[data-panels]"), start: "top 75%", once: true },
+    mm.add("(min-width: 1024px) and (prefers-reduced-motion: no-preference)", () => {
+      let last = -1;
+      pin.current = ScrollTrigger.create({
+        trigger: el,
+        start: "top top",
+        end: "+=220%",
+        pin: true,
+        scrub: true,
+        snap: { snapTo: [0, 0.5, 1], directional: false, duration: { min: 0.25, max: 0.7 }, delay: 0.08, ease: "power2.inOut" },
+        onUpdate: (self) => {
+          const p = self.progress * 2;
+          gl.current?.setProgress(p);
+          bars.current.forEach((b, i) => {
+            if (b) b.style.transform = `scaleX(${Math.max(0, Math.min(1, p - i + 0.5))})`;
+          });
+          const a = Math.min(2, Math.round(p));
+          if (a !== last) { last = a; setActive(a); }
+        },
       });
+      return () => { pin.current = null; bars.current.forEach((b) => b && (b.style.transform = "")); };
     });
     return () => mm.revert();
   }, []);
 
+  function go(i: number) {
+    const st = pin.current;
+    if (st) {
+      const y = st.start + ((st.end - st.start) * i) / 2;
+      if (lenis) lenis.scrollTo(y, { duration: 1.2 });
+      else window.scrollTo({ top: y, behavior: "smooth" });
+      return;
+    }
+    setActive(i);
+    gl.current?.setProgress(i);
+  }
+
   return (
-    <section ref={root} className="sec border-t border-silver bg-white" aria-labelledby="jur-title">
-      <div className="wrap">
-        <div className="grid gap-6 lg:grid-cols-12">
-          <p className="t-eyebrow text-ash lg:col-span-3 lg:pt-4">Jurisdictions</p>
-          <h2 id="jur-title" className="t-h2 max-w-[16ch] lg:col-span-9">Where should your company be registered?</h2>
-        </div>
+    <section className="relative" aria-labelledby="jur-title">
+      <div ref={stage} className="lg:flex lg:h-[100svh] lg:items-center">
+        <div className="wrap grid w-full items-center gap-8 py-12 lg:grid-cols-12 lg:gap-8 lg:pt-[96px] lg:pb-10">
+          {/* Copy */}
+          <div className="contents lg:col-span-5 lg:block">
+            <div className="order-1">
+            <p className="t-eyebrow text-ash">Jurisdictions</p>
+            <h2 id="jur-title" className="mt-5 max-w-[14ch] text-[clamp(34px,3.4vw,54px)] leading-[1.04] tracking-[-0.035em]">
+              Where should your company be registered?
+            </h2>
+            </div>
 
-        <ul data-panels className="mt-14 grid border-l border-t border-silver md:grid-cols-3">
-          {jurisdictions.map((j) => (
-            <li key={j.key} className="flex flex-col border-b border-r border-silver">
-              <svg viewBox="0 0 100 100" className="h-44 w-full bg-fog md:h-56" preserveAspectRatio="none" aria-hidden>
-                {skylines[j.key].map((b, i) => (
-                  <rect
-                    key={i}
-                    data-rise={b.copper ? "" : undefined}
-                    x={b.x}
-                    y={100 - b.h}
-                    width={b.w}
-                    height={b.h}
-                    fill={b.copper ? "#e58a57" : "#d3d7da"}
-                    style={{ transformBox: "fill-box", transformOrigin: "50% 100%" }}
+            <div role="tablist" aria-label="Jurisdictions" className="order-3 grid grid-cols-3 gap-2 lg:mt-10">
+              {jurisdictions.map((j, i) => (
+                <button
+                  key={j.key}
+                  type="button"
+                  role="tab"
+                  aria-selected={active === i}
+                  aria-controls={`jur-panel-${j.key}`}
+                  onClick={() => go(i)}
+                  className="group text-left"
+                >
+                  <span className="relative block h-[3px] overflow-hidden rounded-full bg-[#dfe7e7]">
+                    <span
+                      ref={(n) => { bars.current[i] = n; }}
+                      className={`absolute inset-0 origin-left rounded-full bg-[#12a39a] transition-transform duration-500 lg:transition-none ${active >= i ? "scale-x-100" : "scale-x-0"}`}
+                    />
+                  </span>
+                  <span className={`mt-3 block text-[12px] tabular-nums transition-colors duration-300 ${active === i ? "text-[#01686a]" : "text-ash"}`}>0{i + 1}</span>
+                  <span className={`block text-[16px] font-medium transition-colors duration-300 ${active === i ? "text-char" : "text-ash group-hover:text-char"}`}>{j.name}</span>
+                </button>
+              ))}
+            </div>
+
+            {/* Panels share one grid cell; the active one rolls in */}
+            <div className="order-4 grid lg:mt-9">
+              {jurisdictions.map((j, i) => {
+                const d = detail[j.key];
+                const on = active === i;
+                return (
+                  <div key={j.key} id={`jur-panel-${j.key}`} role="tabpanel" aria-hidden={!on} inert={!on} className="[grid-area:1/1]">
+                    <div className={`jur-roll ${on ? "is-on" : i < active ? "is-up" : ""}`}>
+                      <p className="flex items-baseline gap-2 leading-none tracking-[-0.04em]">
+                        {d.unit && <span className="text-[20px] text-ash">{d.unit}</span>}
+                        <span className="text-[clamp(48px,4.6vw,72px)] font-medium">{d.figure}</span>
+                      </p>
+                      <p className="mt-2 text-[15px] text-ash">{d.note}</p>
+                      <p className="mt-6 max-w-[38ch] text-[17px] leading-[1.5]">{j.line}</p>
+                      <dl className="mt-6 flex flex-wrap gap-2">
+                        {d.facts.map(([k, v]) => (
+                          <div key={k} className="flex items-center gap-2 rounded-full bg-white/70 py-1.5 pr-3.5 pl-1.5 text-[14px] shadow-[0_0_0_1px_rgba(1,104,106,0.14)]">
+                            <dt className="rounded-full bg-[#e6f4f2] px-2 py-0.5 text-[12px] text-[#01686a]">{k}</dt>
+                            <dd className="font-medium">{v}</dd>
+                          </div>
+                        ))}
+                      </dl>
+                      <Link href={j.href} className="group/l mt-8 inline-flex items-center gap-3 text-[16px] font-medium">
+                        <span aria-hidden className="grid size-11 place-items-center rounded-full bg-[#01686a] text-white transition-transform duration-500 ease-[cubic-bezier(.16,1,.3,1)] group-hover/l:rotate-45">
+                          <ArrowUpRight size={18} />
+                        </span>
+                        {j.name} setup
+                      </Link>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* 3D city */}
+          <div className="relative order-2 lg:order-none lg:col-span-7">
+            <div className="relative h-[clamp(300px,80vw,460px)] overflow-hidden rounded-[28px] bg-[radial-gradient(120%_90%_at_50%_10%,#ffffff_0%,#eef6f5_55%,#dcefeb_100%)] shadow-[inset_0_0_0_1px_rgba(1,104,106,0.12)] lg:h-[min(72svh,640px)]">
+              <canvas ref={canvas} aria-hidden className="absolute inset-0 size-full" />
+
+              {/* Labels that hang from the model; positioned every frame by the scene */}
+              {callouts.map((c) => (
+                <div key={c.anchor} data-anchor={c.anchor} data-state={c.state} aria-hidden className="jur-tag pointer-events-none absolute top-0 left-0 opacity-0" data-side={c.side}>
+                  <span className="jur-tag-dot" />
+                  <span className="jur-tag-line" />
+                  <span className="jur-tag-card">
+                    <b>{c.value}</b>
+                    <small>{c.text}</small>
+                  </span>
+                </div>
+              ))}
+
+              {/* Setup time dial */}
+              <div className="pointer-events-none absolute bottom-4 left-4 flex items-center gap-3 rounded-2xl bg-white/75 p-2 pr-3.5 sm:bottom-auto sm:top-5 sm:left-5 sm:p-2.5 sm:pr-4 shadow-[0_10px_30px_-18px_rgba(1,72,74,0.5)] backdrop-blur-md">
+                <svg viewBox="0 0 44 44" className="size-10 -rotate-90 sm:size-12" aria-hidden>
+                  <circle cx="22" cy="22" r="18" fill="none" stroke="#e0e8e8" strokeWidth="4" />
+                  <circle
+                    cx="22" cy="22" r="18" fill="none" stroke="#12a39a" strokeWidth="4" strokeLinecap="round"
+                    pathLength={14}
+                    strokeDasharray={`${days[active][1] - days[active][0]} 14`}
+                    strokeDashoffset={-days[active][0]}
+                    className="transition-[stroke-dasharray,stroke-dashoffset] duration-700 ease-[cubic-bezier(.16,1,.3,1)]"
                   />
-                ))}
-                {j.key === "offshore" && <line x1="0" y1="99.5" x2="100" y2="99.5" stroke="#5d6064" strokeWidth="0.6" strokeDasharray="2 2" />}
-              </svg>
-              <div className="flex flex-1 flex-col p-6 md:p-8">
-                <h3 className="t-h3">{j.name}</h3>
-                <p className="mt-3 text-[17px] leading-[1.5] text-ash">{j.line}</p>
-                <p className="mt-6 text-[15px] font-medium">{j.fact}</p>
-                <Link href={j.href} className="mt-auto inline-flex min-h-11 items-center gap-2 pt-6 text-[16px] font-medium underline decoration-silver underline-offset-4 hover:decoration-char">
-                  {j.name} setup →
-                </Link>
+                </svg>
+                <span>
+                  <span className="block text-[11px] tracking-[0.08em] text-ash uppercase">Setup time</span>
+                  <span className="block text-[15px] leading-tight font-medium tabular-nums sm:text-[18px]">{days[active][0]} to {days[active][1]} days</span>
+                  <span className="hidden text-[11px] text-ash sm:block">on a 14 day dial</span>
+                </span>
               </div>
-            </li>
-          ))}
-        </ul>
+              <div aria-hidden className="pointer-events-none absolute inset-x-6 bottom-5 flex items-end justify-between">
+                <span key={active} className="jur-ghost hidden sm:inline text-[clamp(40px,5vw,84px)] leading-none font-medium tracking-[-0.05em] text-[#01686a]/10">
+                  {jurisdictions[active].name}
+                </span>
+                <span className="mb-1 ml-auto text-[12px] tracking-[0.08em] text-ash uppercase tabular-nums">0{active + 1} / 03</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
 
-        <div className="mt-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <button
+      <div className="wrap pb-12 md:pb-16">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <Button
             type="button"
             aria-expanded={table}
             aria-controls="jur-table"
             onClick={() => setTable(!table)}
-            className="b-ghost text-char hover:bg-char hover:text-white"
+            variant="ghost"
+            className="text-char"
+            icon={<span aria-hidden className={`block transition-transform duration-150 ${table ? "rotate-45" : ""}`}>+</span>}
           >
             {table ? "Hide the comparison" : "Compare all three"}
-            <span aria-hidden className={`transition-transform duration-150 ${table ? "rotate-45" : ""}`}>+</span>
-          </button>
+          </Button>
           <Link href="/mainland-vs-free-zone-uae-quiz/" className="inline-flex min-h-11 items-center text-[16px] underline decoration-silver underline-offset-4 hover:decoration-char">
             Not sure? Answer a few questions →
           </Link>
@@ -94,7 +251,22 @@ export function Jurisdictions() {
 
         <div id="jur-table" className="abh-reveal mt-6" data-open={table}>
           <div>
-            <div className="overflow-x-auto" data-lenis-prevent>
+            <ul className="grid gap-4 md:hidden">
+              {jurisdictions.map((j, ji) => (
+                <li key={j.key} className="abh-card p-6">
+                  <p className="text-[20px] font-medium">{j.name}</p>
+                  <dl className="mt-3 grid">
+                    {comparison.map((r) => (
+                      <div key={r.label} className="grid grid-cols-[38%_1fr] gap-3 border-t border-silver py-3 text-[15px]">
+                        <dt className="font-medium">{r.label}</dt>
+                        <dd className="leading-[1.5] text-ash">{r.values[ji]}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </li>
+              ))}
+            </ul>
+            <div className="hidden overflow-x-auto md:block">
               <table className="w-full min-w-[720px] border-collapse text-left text-[16px]">
                 <caption className="sr-only">Mainland, free zone and offshore compared</caption>
                 <thead>

@@ -120,12 +120,12 @@
   --color-char-2: #232325;
   --color-fog: #eef0f1;
   --color-silver: #d3d7da;
-  --color-copper: #e58a57;
-  --color-copper-deep: #a8512a;
+  --color-copper: #12a39a; /* accent: teal (orange retired) */
+  --color-copper-deep: #01686a;
   --color-ash: #5d6064;
   --color-rule: #444547;
   --color-sand: #d0cdc9;
-  --color-cocoa: #210d03;
+  --color-cocoa: #ffffff;
   --font-sg: var(--font-schibsted), "Helvetica Neue", Arial, sans-serif;
   --ease-panel: cubic-bezier(0.2, 0.8, 0.2, 1);
   --ease-wipe: cubic-bezier(0.65, 0, 0.35, 1);
@@ -139,7 +139,7 @@
 }
 
 @utility wrap { width: 100%; max-width: calc(1296px + 2 * var(--gx)); margin-inline: auto; padding-inline: var(--gx); --gx: 20px; @media (width >= 768px) { --gx: 40px; } @media (width >= 1100px) { --gx: 72px; } }
-@utility sec { padding-block: 72px; @media (width >= 768px) { padding-block: 96px; } @media (width >= 1100px) { padding-block: 140px; } }
+@utility sec { padding-block: 56px; @media (width >= 768px) { padding-block: 72px; } @media (width >= 1100px) { padding-block: 96px; } }
 @utility t-display { font-size: clamp(44px, 7.2vw, 104px); line-height: 1; letter-spacing: -0.035em; }
 @utility t-h2 { font-size: clamp(34px, 4.6vw, 68px); line-height: 1.05; letter-spacing: -0.035em; }
 @utility t-h3 { font-size: clamp(24px, 2.6vw, 40px); line-height: 1.1; letter-spacing: -0.03em; }
@@ -147,19 +147,113 @@
 @utility t-eyebrow { font-size: 13px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; }
 /* Schibsted's tabular figures widen commas and points, so keep proportional lining figures. */
 @utility tnum { font-variant-numeric: lining-nums; white-space: nowrap; }
-@utility b-copper {
-  display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; padding: 0 24px;
-  border-radius: 6px; background: var(--color-copper); color: var(--color-cocoa); font-weight: 500; font-size: 16px;
-  transition: background-color 150ms ease-out;
-  &:hover { background: #f09c6b; }
-}
-@utility b-ghost {
-  display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; padding: 0 24px;
-  border-radius: 6px; border: 1px solid currentColor; font-weight: 500; font-size: 16px;
-  transition: background-color 150ms ease-out, color 150ms ease-out;
-}
-
 @layer components {
+/* ---- Shared button (components/home/Button.tsx), modelled on cuberto.com ----
+   Pill. On hover it stretches 2 % with an elastic bounce, a dome of colour rises from the
+   bottom and flattens as it fills, and the label rolls up to a copy in the contrast colour.
+   Leaving runs it all back. Colours are ours: teal fills, white text. */
+.hbtn {
+  --fill: linear-gradient(120deg, #01585a, #12a39a); /* hover fill */
+  --on: #fff;                                        /* label colour on the fill */
+  position: relative; isolation: isolate; overflow: hidden; display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+  min-height: 54px; padding: 0 28px; border-radius: 99999px;
+  font-weight: 500; font-size: 16px; line-height: 1; white-space: nowrap; cursor: pointer; text-decoration: none;
+  transform: translateZ(0);
+  /* --mx/--my: magnetic pull set by ScrollFX; kept off `transform` so the hover stretch still works */
+  translate: var(--mx, 0px) var(--my, 0px);
+  transition: transform 300ms ease, box-shadow 400ms ease-out, opacity 200ms ease-out;
+}
+.hbtn-primary { background: linear-gradient(115deg, #01585a 0%, #01868a 45%, #19b3a4 100%); box-shadow: 0 10px 30px -12px rgb(1 104 106 / 0.6), inset 0 1px 0 rgb(255 255 255 / 0.2); --fill: linear-gradient(120deg, #012f31, #01585a); }
+.hbtn-dark { background: var(--color-char); }
+.hbtn-light { background: #fff; }
+.hbtn-ghost { background: rgb(255 255 255 / 0.4); color: var(--color-char); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+/* 1 px outline drawn above the fill so the edge stays crisp */
+.hbtn-ghost::after { content: ""; position: absolute; inset: 0; z-index: 3; border: 1px solid currentColor; border-radius: inherit; pointer-events: none; transition: border-color 400ms; }
+/* The dome */
+.hbtn-r { position: absolute; inset: 0; z-index: 1; border-radius: inherit; overflow: hidden; transform: translateZ(0); pointer-events: none; }
+.hbtn-r > span { display: block; width: 100%; height: 100%; background: var(--fill); border-radius: 50% 50% 0 0; transform: translateY(101%);
+  transition: transform 500ms cubic-bezier(.4, 0, 0, 1), border-radius 500ms cubic-bezier(.4, 0, 0, 1); }
+/* The label roll */
+.hbtn-t { position: relative; z-index: 2; display: block; overflow: hidden; line-height: 1.25; }
+.hbtn-a, .hbtn-b { display: block; transition: transform 800ms cubic-bezier(.16, 1, .3, 1); }
+.hbtn-b { position: absolute; left: 0; top: 0; color: var(--on); transform: translateY(110%); }
+.hbtn-i { position: relative; z-index: 2; transition: color 300ms, transform 500ms cubic-bezier(.16, 1, .3, 1); }
+.hbtn-sm { min-height: 44px; padding: 0 20px; font-size: 15px; }
+/* Arrow in a round teal dot at the end of the pill (jointalent-style). On hover the arrow flies out
+   to the top right while a copy comes in from the bottom left, and the dot turns white on the fill. */
+.hbtn:has(.hbtn-dot) { padding-right: 6px; gap: 14px; }
+.hbtn-sm:has(.hbtn-dot) { padding-left: 22px; padding-right: 5px; }
+.hbtn-dot { position: relative; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; overflow: hidden;
+  background: linear-gradient(135deg, #01585a 0%, #0f8f8a 55%, #19b3a4 100%); color: #fff;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.25); transition: background-color 400ms, color 400ms, transform 600ms cubic-bezier(.16, 1, .3, 1); }
+.hbtn-sm .hbtn-dot { width: 34px; height: 34px; }
+.hbtn-dot svg { grid-area: 1 / 1; width: 46%; height: 46%; transition: transform 600ms cubic-bezier(.16, 1, .3, 1); }
+.hbtn-dot svg + svg { transform: translate(-160%, 160%); }
+@media (hover: hover) and (pointer: fine) {
+  .hbtn:hover, .group:hover .hbtn-group { transform: scaleX(1.02); transition: transform 600ms cubic-bezier(.34, 5.56, .64, 1), box-shadow 400ms ease-out; }
+  .hbtn:hover .hbtn-r > span, .group:hover .hbtn-group .hbtn-r > span { border-radius: 0; transform: translateY(0); transition-duration: 500ms, 900ms; }
+  .hbtn:hover .hbtn-a, .group:hover .hbtn-group .hbtn-a { transform: translateY(-110%); }
+  .hbtn:hover .hbtn-b, .group:hover .hbtn-group .hbtn-b { transform: translateY(0); }
+  .hbtn:hover .hbtn-i, .group:hover .hbtn-group .hbtn-i { color: var(--on); transform: translateX(3px); }
+  .hbtn:hover .hbtn-i:has(.hbtn-dot), .group:hover .hbtn-group .hbtn-i:has(.hbtn-dot) { transform: none; }
+  .hbtn:hover .hbtn-dot, .group:hover .hbtn-group .hbtn-dot { background: #fff; color: #01585a; transform: scale(1.06); }
+  .hbtn:hover .hbtn-dot svg, .group:hover .hbtn-group .hbtn-dot svg { transform: translate(160%, -160%); }
+  .hbtn:hover .hbtn-dot svg + svg, .group:hover .hbtn-group .hbtn-dot svg + svg { transform: translate(0, 0); }
+  .hbtn-ghost:hover::after, .group:hover .hbtn-group.hbtn-ghost::after { border-color: transparent; }
+  .hbtn-primary:hover { box-shadow: 0 18px 40px -14px rgb(1 72 74 / 0.75), inset 0 1px 0 rgb(255 255 255 / 0.15); }
+}
+.hbtn:active, .group:active .hbtn-group { transform: scale(0.97); transition-duration: 120ms; }
+.hbtn:disabled, .hbtn[aria-disabled="true"] { opacity: 0.5; pointer-events: none; }
+
+/* ---- Home hero (components/home/Hero.tsx) ---- */
+/* Everything marked data-reveal waits for the intro, only where scripts run and motion is allowed. */
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  .abh-hero [data-reveal] { opacity: 0; }
+}
+/* The notes over the skyline drift up and down on their own. */
+.abh-float { animation: abh-float 7s ease-in-out infinite; }
+
+/* Soft liquid colour blobs (radial gradients, no blur filter, cheap to repaint) */
+.abh-blob { position: absolute; border-radius: 50%; pointer-events: none; background: radial-gradient(closest-side, var(--c, rgb(25 179 164 / 0.35)), transparent); animation: abh-blob 18s ease-in-out infinite alternate; }
+
+/* Gradient text */
+.abh-grad-text { background: linear-gradient(100deg, #01585a 0%, #0f9c94 45%, #46c7b6 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+/* Split text: every word sits in its own mask */
+.fx-w { display: inline-block; overflow: hidden; vertical-align: top; padding-block: 0.08em; margin-block: -0.08em; }
+.fx-i { display: inline-block; will-change: transform; }
+
+/* Liquid cursor (mouse only) */
+/* Custom cursor (ScrollFX). A white disc drawn with mix-blend-mode: difference, so it reads black
+   on the white page and white over dark panels and photos, inverting whatever is under it. At rest
+   it is scaled down to an 11 px dot; over anything clickable it scales up to 56 px. No blur, no
+   backdrop filter. The system cursor is hidden while it runs, except in text fields. */
+.abh-cursor { position: fixed; left: 0; top: 0; z-index: 80; pointer-events: none; width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 50%;
+  background: #fff; mix-blend-mode: difference; opacity: 0; will-change: transform; transition: opacity 300ms; }
+html.has-cursor, html.has-cursor *:not(input, textarea, select, [contenteditable]) { cursor: none !important; }
+@media (hover: none), (pointer: coarse) { .abh-cursor { display: none; } }
+
+/* Page-wide white + teal gradient wash: soft light inside every section, never touching its top or bottom edge */
+/* Page-wide gradient wash: white and teal, with a touch of the hero photo's warm peach and blush.
+   Each glow sits inside its section, never touching the top or bottom edge, so sections join cleanly. */
+.abh > section:not(.abh-hero), .abh > footer { background-image:
+  radial-gradient(42% 44% at 94% 48%, rgb(70 199 182 / 0.13), transparent),
+  radial-gradient(34% 38% at 70% 62%, rgb(247 178 140 / 0.26), transparent),
+  radial-gradient(36% 40% at 4% 56%, rgb(1 104 106 / 0.06), transparent),
+  radial-gradient(30% 34% at 22% 40%, rgb(248 187 203 / 0.18), transparent); }
+.abh > section:nth-of-type(even):not(.abh-hero) { background-image:
+  radial-gradient(40% 42% at 6% 46%, rgb(70 199 182 / 0.14), transparent),
+  radial-gradient(34% 38% at 32% 60%, rgb(247 178 140 / 0.24), transparent),
+  radial-gradient(38% 42% at 96% 58%, rgb(1 104 106 / 0.06), transparent),
+  radial-gradient(30% 36% at 80% 38%, rgb(181 206 219 / 0.2), transparent); }
+.abh .bg-fog { background-color: #f3f8f7; }
+
+/* Gradient hairline cards */
+.abh-card { position: relative; border-radius: 24px; background: linear-gradient(#fff, #fff) padding-box, linear-gradient(135deg, rgb(1 104 106 / 0.35), rgb(70 199 182 / 0.1) 40%, rgb(1 104 106 / 0.3)) border-box; border: 1px solid transparent; }
+.abh-card::before { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity 400ms;
+  background: radial-gradient(360px circle at var(--x, 50%) var(--y, 50%), rgb(70 199 182 / 0.18), transparent 60%); }
+.abh-card:hover::before { opacity: 1; }
+
 /* Hero scroll cue: a copper tick running down a hairline. */
 .abh-cue { animation: abh-cue 1.8s cubic-bezier(0.65, 0, 0.35, 1) infinite; }
 
@@ -180,12 +274,111 @@
 }
 @keyframes abh-cue { from { transform: translateY(-100%); } to { transform: translateY(200%); } }
 @keyframes abh-swap { from { opacity: 0; transform: translateY(6px); } }
+@keyframes abh-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-12px); } }
+@keyframes abh-blob { 0% { transform: translate(0, 0) scale(1); } 50% { transform: translate(8%, -6%) scale(1.15); } 100% { transform: translate(-6%, 8%) scale(0.95); } }
 
 @media (prefers-reduced-motion: reduce) {
-  .abh-reveal, .abh-tile-fill { transition: none; }
-  .abh-cue { animation: none; }
+  .abh-reveal, .abh-tile-fill, .hbtn, .hbtn-a, .hbtn-b, .hbtn-i, .hbtn-r > span, .hbtn-dot, .hbtn-dot svg { transition: none; }
+  .abh-cue, .abh-float, .abh-blob { animation: none; }
+  .hbtn:hover, .hbtn:active, .group:hover .hbtn-group { transform: none; }
 }
 
 .ab-site details > summary { list-style: none; cursor: pointer; }
 .ab-site details > summary::-webkit-details-marker { display: none; }
 .ab-site details[open] .faq-icon { transform: rotate(45deg); }
+
+/* Hover text roll: the label slides up and a copy rolls in from below (Extras cards) */
+.fx-roll { position: relative; display: block; overflow: hidden; }
+.fx-roll::after { content: attr(data-text); position: absolute; inset: 0; translate: 0 105%; background: linear-gradient(100deg, #01686a, #12a39a 55%, #46c7b6); -webkit-background-clip: text; background-clip: text; color: transparent; transition: translate .7s cubic-bezier(.16,1,.3,1); }
+.fx-roll { transition: color .3s; }
+a:hover .fx-roll::after, .fx-roll:hover::after { translate: 0 0; }
+a:hover .fx-roll { color: transparent; }
+
+/* Underlined links draw their line from the left, and wipe it out to the right */
+/* Underlined links: on hover the line runs out to the right and a second one draws back in from the left */
+.abh a.underline { text-decoration: none;
+  background-image: linear-gradient(90deg, #01686a, #46c7b6), linear-gradient(90deg, #01686a, #46c7b6);
+  background-repeat: no-repeat; background-position: 100% 100%, 0 100%; background-size: 100% 1px, 0% 1px; }
+.abh a.underline:hover, .abh a.underline:focus-visible { animation: ul-swap .9s cubic-bezier(.65,0,.35,1) forwards; }
+@keyframes ul-swap { 0% { background-size: 100% 1px, 0% 1px; } 45% { background-size: 0% 1px, 0% 1px; } 100% { background-size: 0% 1px, 100% 1px; } }
+
+/* Header nav: a soft teal pill grows under the hovered item */
+.abh header nav a { position: relative; isolation: isolate; }
+.abh header nav a::before { content: ""; position: absolute; inset: -6px -12px; z-index: -1; border-radius: 999px; background: linear-gradient(110deg, rgba(18,163,154,.12), rgba(181,206,219,.35)); scale: .6; opacity: 0; transition: scale .5s cubic-bezier(.16,1,.3,1), opacity .3s; }
+.abh header nav a:hover::before { scale: 1; opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .fx-roll::after, .abh header nav a::before { transition: none; } .abh a.underline:hover { animation: none; } }
+.fx-dark .fx-roll::after { background: linear-gradient(100deg, #fff, #d9f3ef); -webkit-background-clip: text; background-clip: text; }
+
+/* Calculator: the visa count rolls up into place when it changes */
+@keyframes calc-roll { from { transform: translateY(70%); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* Statement: photos set inside the line. --o opens them on scroll (GSAP); --h, on hover, zooms the photo and lifts a larger print above the line. */
+@property --o { syntax: "<number>"; inherits: true; initial-value: 1; }
+@property --h { syntax: "<number>"; inherits: true; initial-value: 0; }
+.st-pill { width: calc(var(--o) * 1.9em); margin-inline: calc(var(--o) * 0.12em); opacity: min(1, calc(var(--o) * 3));
+  transition: --h 700ms cubic-bezier(.16, 1, .3, 1); vertical-align: -0.1em; }
+.st-pill-img { transform: scale(calc(1.3 - 0.3 * var(--o) + 0.12 * var(--h))); }
+.st-pop { opacity: var(--h); transform: translateY(calc((1 - var(--h)) * 0.5em)) rotate(calc((1 - var(--h)) * -6deg)) scale(calc(0.4 + 0.6 * var(--h))); }
+@media (hover: hover) and (pointer: fine) { .st-pill { cursor: zoom-in; } .st-pill:hover { --h: 1; z-index: 30; } }
+
+/* Jurisdictions: the active panel rolls up into place, the others wait below or leave above */
+.jur-roll > * { opacity: 0; transform: translateY(28px); filter: blur(0); transition: opacity 450ms var(--ease-panel, cubic-bezier(.16,1,.3,1)), transform 700ms cubic-bezier(.16,1,.3,1); }
+.jur-roll.is-up > * { transform: translateY(-28px); }
+.jur-roll.is-on > * { opacity: 1; transform: none; }
+.jur-roll.is-on > :nth-child(2) { transition-delay: 50ms; }
+.jur-roll.is-on > :nth-child(3) { transition-delay: 100ms; }
+.jur-roll.is-on > :nth-child(4) { transition-delay: 150ms; }
+.jur-roll.is-on > :nth-child(5) { transition-delay: 200ms; }
+.jur-ghost { animation: jur-ghost 900ms cubic-bezier(.16,1,.3,1) both; }
+@keyframes jur-ghost { from { opacity: 0; transform: translateY(40%); } }
+@media (prefers-reduced-motion: reduce) { .jur-roll > * { transition: opacity 200ms; transform: none !important; } .jur-ghost { animation: none; } }
+
+/* Jurisdictions: callouts hanging from the 3D model */
+.jur-tag { will-change: transform, opacity; }
+.jur-tag-dot { position: absolute; left: -6px; top: -6px; width: 12px; height: 12px; border-radius: 50%; background: #01686a; box-shadow: 0 0 0 4px rgb(255 255 255 / 0.9); }
+.jur-tag-dot::after { content: ""; position: absolute; inset: -4px; border-radius: 50%; border: 2px solid #12a39a; animation: jur-ping 1.8s cubic-bezier(.16,1,.3,1) infinite; }
+@keyframes jur-ping { from { transform: scale(0.6); opacity: 1; } to { transform: scale(2.6); opacity: 0; } }
+.jur-tag-line { position: absolute; left: 0; bottom: 0; width: 1px; height: 54px; background: linear-gradient(#01686a, rgb(1 104 106 / 0)); transform-origin: bottom; }
+.jur-tag-card { position: absolute; bottom: 54px; left: 0; display: grid; white-space: nowrap; padding: 8px 14px 9px; border-radius: 14px; background: rgb(255 255 255 / 0.88); backdrop-filter: blur(10px); box-shadow: 0 0 0 1px rgb(1 104 106 / 0.14), 0 14px 30px -16px rgb(1 72 74 / 0.55); }
+.jur-tag[data-side="l"] .jur-tag-card { left: auto; right: 0; }
+.jur-tag[data-side="r"] .jur-tag-card { left: -14px; }
+.jur-tag[data-side="l"] .jur-tag-card { right: -14px; }
+.jur-tag-card b { font-size: 20px; line-height: 1.1; font-weight: 500; letter-spacing: -0.02em; color: #01585a; }
+.jur-tag-card small { font-size: 12px; color: #5d6064; }
+@media (max-width: 640px) { .jur-tag-card b { font-size: 16px; } .jur-tag-card small { font-size: 11px; } .jur-tag-line { height: 36px; } .jur-tag-card { bottom: 36px; padding: 6px 10px; } }
+@media (prefers-reduced-motion: reduce) { .jur-tag-dot::after { animation: none; } }
+
+/* Pricing promise: colours swap to white while the card's photo is open */
+.promise-num { background: linear-gradient(100deg, #01686a, #46c7b6); -webkit-background-clip: text; background-clip: text; color: transparent; transition: color 500ms; }
+.promise-tag { color: #01686a; background: #e6f4f2; transition: color 500ms, background-color 500ms; }
+.promise-title { transition: color 500ms; }
+.promise-text { color: var(--color-ash, #5d6064); transition: color 500ms; }
+.promise[data-on="true"] .promise-num { color: #fff; }
+.promise[data-on="true"] .promise-tag { color: #fff; background: rgb(255 255 255 / 0.16); }
+.promise[data-on="true"] .promise-title { color: #fff; }
+.promise[data-on="true"] .promise-text { color: rgb(255 255 255 / 0.82); }
+
+/* Extras: slowly moving gradients, a light under the pointer and an orbiting badge */
+.ex-dark { background: linear-gradient(140deg, #013f40 0%, #01585a 50%, #0b8a83 100%); }
+.ex-light { background: linear-gradient(140deg, #fff6ef 0%, #f3fbf9 55%, #e2f4f0 100%); box-shadow: inset 0 0 0 1px rgb(1 104 106 / 0.12); }
+.ex-blob { position: absolute; z-index: -1; width: 70%; aspect-ratio: 1; border-radius: 50%; filter: blur(70px); pointer-events: none; will-change: transform; }
+.ex-blob-a { left: -20%; top: -40%; animation: ex-drift-a 16s ease-in-out infinite alternate; }
+.ex-blob-b { right: -25%; bottom: -45%; animation: ex-drift-b 19s ease-in-out infinite alternate; }
+.ex-dark .ex-blob-a { background: rgb(70 199 182 / 0.45); }
+.ex-dark .ex-blob-b { background: rgb(18 163 154 / 0.5); }
+.ex-light .ex-blob-a { background: rgb(255 214 190 / 0.7); }
+.ex-light .ex-blob-b { background: rgb(150 226 214 / 0.65); }
+@keyframes ex-drift-a { to { transform: translate(30%, 25%) scale(1.15); } }
+@keyframes ex-drift-b { to { transform: translate(-25%, -20%) scale(0.9); } }
+.ex-follow { position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: 0; transition: opacity 500ms;
+  background: radial-gradient(320px circle at var(--mx, 50%) var(--my, 50%), rgb(255 255 255 / 0.22), transparent 65%); }
+.ex-light .ex-follow { background: radial-gradient(320px circle at var(--mx, 50%) var(--my, 50%), rgb(70 199 182 / 0.22), transparent 65%); }
+.ex-card { transition: translate 600ms cubic-bezier(.16,1,.3,1), box-shadow 600ms; }
+.ex-card:hover { translate: 0 -6px; box-shadow: 0 34px 70px -36px rgb(1 72 74 / 0.55); }
+.ex-card:hover .ex-follow { opacity: 1; }
+.ex-orbit { animation: ex-orbit 9s linear infinite; }
+.ex-card:hover .ex-orbit { animation-duration: 2.4s; }
+.ex-badge { transition: scale 600ms cubic-bezier(.16,1,.3,1); }
+.ex-card:hover .ex-badge { scale: 1.08; }
+@keyframes ex-orbit { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .ex-blob, .ex-orbit { animation: none; } .ex-card:hover { translate: none; } }

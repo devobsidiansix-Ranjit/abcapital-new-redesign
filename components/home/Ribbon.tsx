@@ -23,7 +23,7 @@ export function RibbonStill({ className = "", faint = false }: { className?: str
         <path d={STILL} stroke="#0e0e0f" strokeWidth="30" strokeLinejoin="round" opacity="0.5" transform="translate(0 6)" />
         <path d={STILL} stroke={`url(#s${id})`} strokeWidth="26" strokeLinejoin="round" />
         <path d={STILL} stroke="#ffffff" strokeOpacity="0.35" strokeWidth="2" transform="translate(0 -9)" />
-        <path d={STILL} stroke="#e58a57" strokeWidth="2.5" transform="translate(0 7)" />
+        <path d={STILL} stroke="#12a39a" strokeWidth="2.5" transform="translate(0 7)" />
       </g>
     </svg>
   );

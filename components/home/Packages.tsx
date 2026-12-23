@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
+import { Button } from "./Button";
 import { aed, packages } from "./data";
 
 type Pkg = (typeof packages)[number];
@@ -24,8 +24,8 @@ function Detail({ p }: { p: Pkg }) {
         ))}
       </ul>
       <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-        <Link href="#contact" className="b-copper">Price this package</Link>
-        <Link href="/business-setup-cost-in-dubai-mastersheet/" className="b-ghost text-char hover:bg-char hover:text-white">All prices</Link>
+        <Button href="#contact" variant="primary">Price this package</Button>
+        <Button href="/business-setup-cost-in-dubai-mastersheet/" variant="ghost" className="text-char">All prices</Button>
       </div>
     </div>
   );
@@ -37,7 +37,7 @@ export function Packages() {
   const [mobileOpen, setMobileOpen] = useState<number | null>(0);
 
   return (
-    <section className="sec bg-fog" aria-labelledby="pkg-title">
+    <section className="sec" aria-labelledby="pkg-title">
       <div className="wrap">
         <div className="grid gap-6 lg:grid-cols-12">
           <p className="t-eyebrow text-ash lg:col-span-3 lg:pt-4">Packages</p>
@@ -46,7 +46,7 @@ export function Packages() {
 
         <div className="mt-14 grid gap-10 lg:grid-cols-12 lg:gap-6">
           <div className="lg:col-span-5">
-            <ul className="border-t border-silver">
+            <ul data-static className="border-t border-silver">
               {packages.map((p, i) => {
                 const on = active === i;
                 const mOn = mobileOpen === i;

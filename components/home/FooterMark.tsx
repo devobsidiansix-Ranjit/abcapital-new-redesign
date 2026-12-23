@@ -19,7 +19,7 @@ export function FooterMark() {
       gsap.fromTo(
         path.current,
         { strokeDashoffset: 1 },
-        { strokeDashoffset: 0, duration: 2.4, ease: "power2.inOut", scrollTrigger: { trigger: path.current, start: "top 85%", once: true } },
+        { strokeDashoffset: 0, duration: 2.4, ease: "power2.inOut", scrollTrigger: { trigger: path.current, start: "top 85%", toggleActions: "play none none reverse" } },
       );
     });
     return () => mm.revert();
@@ -28,8 +28,8 @@ export function FooterMark() {
   return (
     <div className="my-16 lg:my-24" aria-hidden>
       <svg viewBox="0 0 1200 260" className="h-auto w-full" fill="none">
-        <path d={D} stroke="#444547" strokeWidth="1" />
-        <path ref={path} d={D} pathLength={1} stroke="#e58a57" strokeWidth="1.5" strokeDasharray="1 1" strokeDashoffset="0" />
+        <path d={D} stroke="#d3d7da" strokeWidth="1" />
+        <path ref={path} d={D} pathLength={1} stroke="#12a39a" strokeWidth="1.5" strokeDasharray="1 1" strokeDashoffset="0" />
       </svg>
     </div>
   );

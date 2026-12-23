@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { asset } from "@/lib/asset";
-import { faqs, guides } from "./data";
+import { Button } from "./Button";
+import { guides } from "./data";
 
-/** Lead guide, a short list, the checklist PDF, then six FAQ items (details/summary). */
+/** Lead guide, a short list and the checklist PDF. FAQs live in ./Faq.tsx. */
 export function Guides() {
   return (
-    <section className="sec border-t border-silver bg-white" aria-labelledby="guides-title">
+    <section className="sec" aria-labelledby="guides-title">
       <div className="wrap">
         <div className="grid gap-6 lg:grid-cols-12">
           <p className="t-eyebrow text-ash lg:col-span-3 lg:pt-4">Guides</p>
@@ -35,31 +36,17 @@ export function Guides() {
                 </li>
               ))}
             </ul>
-            <a href={guides.checklist.href} className="b-ghost mt-8 w-full justify-between text-char hover:bg-char hover:text-white">
+            <Button
+              href={guides.checklist.href}
+              variant="ghost"
+              className="mt-8 w-full justify-between text-char"
+              icon={<span aria-hidden>↓</span>}
+            >
               {guides.checklist.title}
-              <span aria-hidden>↓</span>
-            </a>
+            </Button>
           </div>
         </div>
 
-        <div className="mt-24 grid gap-8 lg:grid-cols-12 lg:gap-6">
-          <h2 className="t-h3 lg:col-span-3">Questions</h2>
-          <div className="border-t border-silver lg:col-span-9">
-            {faqs.map((f) => (
-              <details key={f.q} className="group border-b border-silver">
-                <summary className="flex min-h-16 items-center justify-between gap-6 py-5 text-[clamp(19px,1.6vw,24px)] leading-[1.3] tracking-[-0.02em]">
-                  {f.q}
-                  <span aria-hidden className="shrink-0 text-[24px] transition-transform duration-150 group-open:rotate-45">+</span>
-                </summary>
-                <div className="t-body grid gap-3 pb-6 text-ash">
-                  {f.a.map((p) => (
-                    <p key={p}>{p}</p>
-                  ))}
-                </div>
-              </details>
-            ))}
-          </div>
-        </div>
       </div>
     </section>
   );

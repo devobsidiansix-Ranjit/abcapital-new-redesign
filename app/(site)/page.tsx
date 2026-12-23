@@ -13,14 +13,25 @@ import { Proof } from "@/components/home/Proof";
 import { About } from "@/components/home/About";
 import { Cases } from "@/components/home/Cases";
 import { Tools } from "@/components/home/Tools";
-import { Guides } from "@/components/home/Guides";
+import { Blog } from "@/components/home/Blog";
+import { Calculator } from "@/components/home/Calculator";
+import { Stories } from "@/components/home/Stories";
 import { Contact } from "@/components/home/Contact";
 import { Footer } from "@/components/home/Footer";
 import { MobileBar } from "@/components/home/MobileBar";
+import { LogoMarquee, BankStrip } from "@/components/home/LogoMarquee";
+import { PricingPromise } from "@/components/home/PricingPromise";
+import { Statement } from "@/components/home/Statement";
+import { ScrollFX } from "@/components/home/ScrollFX";
+import { Videos } from "@/components/home/Videos";
+import { Reviews } from "@/components/home/Reviews";
+import { Extras } from "@/components/home/Extras";
+import { Faq } from "@/components/home/Faq";
+import { bankLogos, clientLogos, partnerLogos } from "@/components/home/data";
 
 export const metadata: Metadata = buildMetadata(homeSeo);
 
-/** Home page: charcoal and copper redesign (see the redesign research brief). */
+/** Home page: white and teal gradient redesign, with content compressed from /original. */
 export default function Page() {
   return (
     <div className="abh">
@@ -30,19 +41,30 @@ export default function Page() {
       </a>
       <Header />
       <Hero />
+      <LogoMarquee clients={clientLogos} partners={partnerLogos} />
       <CostScene />
+      <PricingPromise />
       <Jurisdictions />
+      <Statement />
       <Services />
+      <BankStrip banks={bankLogos} />
       <Packages />
+      <Extras />
       <Process />
       <Proof />
       <About />
       <Cases />
+      <Videos />
+      <Stories />
+      <Reviews />
+      <Calculator />
       <Tools />
-      <Guides />
+      <Blog />
+      <Faq />
       <Contact />
       <Footer />
       <MobileBar />
+      <ScrollFX />
     </div>
   );
 }
