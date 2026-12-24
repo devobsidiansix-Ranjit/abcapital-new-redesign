@@ -122,7 +122,7 @@ export function Calculator() {
         <div className="grid gap-6 lg:grid-cols-12">
           <p className="t-eyebrow text-ash lg:col-span-3 lg:pt-4">Cost calculator</p>
           <div className="lg:col-span-9">
-            <h2 id="calc-title" className="t-h2 max-w-[16ch]">
+            <h2 id="calc-title" className="t-h2 max-w-[22ch] text-balance">
               Price your setup <span className="abh-grad-text">in 60 seconds.</span>
             </h2>
             <p className="t-body mt-5 max-w-[52ch] text-ash">Pick where, the package, your visas and the extras. The estimate updates as you go.</p>

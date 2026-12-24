@@ -144,7 +144,7 @@ export function Reviews() {
         <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
           <div>
             <p className="t-eyebrow text-ash">Reviews</p>
-            <h2 id="reviews-title" className="t-h2 mt-4 max-w-[18ch]">
+            <h2 id="reviews-title" className="t-h2 mt-4 max-w-[22ch] text-balance">
               What founders say <span className="abh-grad-text">after the licence.</span>
             </h2>
           </div>

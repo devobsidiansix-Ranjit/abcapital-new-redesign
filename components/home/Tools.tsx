@@ -269,7 +269,7 @@ export function Tools() {
       <div className="wrap">
         <div className="grid gap-6 lg:grid-cols-12">
           <p className="t-eyebrow text-ash lg:col-span-3 lg:pt-4">Smart tools</p>
-          <h2 id="tools-title" className="t-h2 max-w-[14ch] lg:col-span-9">
+          <h2 id="tools-title" className="t-h2 max-w-[22ch] text-balance lg:col-span-9">
             Work it out <span className="abh-grad-text">yourself.</span>
           </h2>
           <p className="t-body text-ash lg:col-span-6 lg:col-start-4">Free tools that give you a straight answer before you speak to anyone.</p>

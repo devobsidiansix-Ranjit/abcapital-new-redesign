@@ -80,7 +80,7 @@ export function PricingPromise() {
       <div className="wrap">
         <div className="grid gap-6 lg:grid-cols-12">
           <p className="t-eyebrow text-ash lg:col-span-3 lg:pt-4">Our promise</p>
-          <h2 id="promise-title" className="t-h2 max-w-[14ch] lg:col-span-9">
+          <h2 id="promise-title" className="t-h2 max-w-[22ch] text-balance lg:col-span-9">
             Fair and <span className="abh-grad-text">transparent</span> pricing.
           </h2>
         </div>

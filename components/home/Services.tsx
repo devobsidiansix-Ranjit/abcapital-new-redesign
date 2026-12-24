@@ -94,7 +94,7 @@ export function Services() {
       <div className="wrap">
         <div className="grid gap-6 lg:grid-cols-12">
           <p className="t-eyebrow text-ash lg:col-span-3 lg:pt-4">Services</p>
-          <h2 id="svc-title" className="t-h2 max-w-[16ch] lg:col-span-9">One team for every step after the licence.</h2>
+          <h2 id="svc-title" className="t-h2 max-w-[22ch] text-balance lg:col-span-9">One team for every step after the licence.</h2>
         </div>
 
         <ol ref={list} data-static className="mx-auto mt-14 grid max-w-[1160px] gap-2.5 md:mt-20">

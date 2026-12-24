@@ -92,7 +92,7 @@ export function Blog() {
         <div className="grid gap-6 lg:grid-cols-12">
           <p className="t-eyebrow text-ash lg:col-span-3 lg:pt-4">Blog</p>
           <div className="flex flex-wrap items-end justify-between gap-6 lg:col-span-9">
-            <h2 id="blog-title" className="t-h2 max-w-[15ch]">
+            <h2 id="blog-title" className="t-h2 max-w-[22ch] text-balance">
               Read before <span className="abh-grad-text">you decide.</span>
             </h2>
             <Button href="/blog-page/" variant="ghost" size="sm" icon={<Dot />}>

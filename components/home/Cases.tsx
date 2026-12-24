@@ -36,7 +36,7 @@ export function Cases() {
       <div className="wrap">
         <div className="grid gap-6 lg:grid-cols-12">
           <p className="t-eyebrow text-ash lg:col-span-3 lg:pt-4">Case studies</p>
-          <h2 id="cases-title" className="t-h2 max-w-[15ch] lg:col-span-9">Can I open a business account in Dubai?</h2>
+          <h2 id="cases-title" className="t-h2 max-w-[22ch] text-balance lg:col-span-9">Can I open a business account in Dubai?</h2>
         </div>
 
         <div className="mt-14 grid gap-14 lg:grid-cols-12 lg:gap-6">
