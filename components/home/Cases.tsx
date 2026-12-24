@@ -6,6 +6,8 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { asset } from "@/lib/asset";
 import { socials } from "@/content/site";
+import { ArrowUpRight } from "lucide-react";
+import { Button } from "./Button";
 import { cases, review } from "./data";
 
 gsap.registerPlugin(ScrollTrigger);
@@ -41,15 +43,25 @@ export function Cases() {
           <ul className="border-t border-silver lg:col-span-7">
             {cases.map((c) => (
               <li key={c.href} className="border-b border-silver">
-                <Link href={c.href} className="group grid grid-cols-[96px_1fr] items-center gap-5 py-5 sm:grid-cols-[160px_1fr] sm:gap-8">
-                  <span className="block aspect-[4/3] overflow-hidden bg-silver">
+                <Link href={c.href} className="group grid grid-cols-[96px_1fr] items-center gap-5 py-5 sm:grid-cols-[160px_1fr_auto] sm:gap-8">
+                  <span className="block aspect-[4/3] overflow-hidden rounded-[14px] bg-silver">
                     <img src={asset(c.image)} alt="" loading="lazy" className="h-full w-full object-cover transition-transform duration-[700ms] ease-[var(--ease-reveal)] group-hover:scale-[1.04]" />
                   </span>
                   <span>
-                    <span className="text-[14px] text-ash">{c.tag}</span>
-                    <span className="mt-1 block text-[clamp(20px,1.9vw,28px)] leading-[1.2] tracking-[-0.02em] underline decoration-transparent decoration-1 underline-offset-[6px] transition-[text-decoration-color] duration-150 group-hover:decoration-char">
+                    <span className="text-[14px] font-medium text-copper-deep">{c.tag}</span>
+                    <span className="mt-1 block text-[clamp(19px,1.7vw,26px)] font-semibold leading-[1.2] tracking-[-0.02em] transition-colors duration-200 group-hover:text-copper-deep">
                       {c.title}
                     </span>
+                    <span className="mt-3 inline-flex sm:hidden">
+                      <Button as="span" variant="dark" size="sm" group icon={<span aria-hidden className="hbtn-dot"><ArrowUpRight strokeWidth={2.2} /><ArrowUpRight strokeWidth={2.2} /></span>}>
+                        Read case study
+                      </Button>
+                    </span>
+                  </span>
+                  <span className="hidden sm:inline-flex">
+                    <Button as="span" variant="dark" size="sm" group icon={<span aria-hidden className="hbtn-dot"><ArrowUpRight strokeWidth={2.2} /><ArrowUpRight strokeWidth={2.2} /></span>}>
+                      Read case study
+                    </Button>
                   </span>
                 </Link>
               </li>

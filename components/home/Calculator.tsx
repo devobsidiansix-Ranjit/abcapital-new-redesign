@@ -152,7 +152,7 @@ export function Calculator() {
                       aria-checked={on}
                       onClick={() => setPkg(i)}
                       className={`group relative overflow-hidden rounded-[18px] p-5 text-left transition-[box-shadow,background-color,transform] duration-500 ease-[cubic-bezier(.16,1,.3,1)] active:scale-[0.98] ${
-                        on ? "bg-[#012f31] text-white shadow-[0_24px_50px_-24px_rgba(1,72,74,0.8)]" : "bg-white text-char shadow-[0_0_0_1px_rgba(1,104,106,0.12)] hover:-translate-y-0.5 hover:shadow-[0_0_0_1px_rgba(1,104,106,0.3)]"
+                        on ? "bg-[linear-gradient(140deg,#041d2d_0%,#0b4a3c_55%,#0b5c46_100%)] text-white shadow-[0_24px_50px_-24px_rgba(4,45,36,0.8)]" : "bg-white text-char shadow-[0_0_0_1px_rgba(1,104,106,0.12)] hover:-translate-y-0.5 hover:shadow-[0_0_0_1px_rgba(1,104,106,0.3)]"
                       }`}
                     >
                       <span className={`absolute right-4 top-4 grid size-6 place-items-center rounded-full transition-all duration-500 ${on ? "scale-100 bg-[#46c7b6] text-[#012f31]" : "scale-75 bg-silver/60 text-transparent"}`}>
@@ -201,7 +201,7 @@ export function Calculator() {
                       aria-pressed={on}
                       onClick={() => setAddons((s) => ({ ...s, [a.key]: !s[a.key] }))}
                       className={`inline-flex min-h-11 items-center gap-2 rounded-full px-5 text-[15px] transition-all duration-500 ease-[cubic-bezier(.16,1,.3,1)] ${
-                        on ? "bg-[#012f31] text-white" : "bg-white text-char shadow-[0_0_0_1px_rgba(1,104,106,0.14)] hover:shadow-[0_0_0_1px_rgba(1,104,106,0.35)]"
+                        on ? "bg-[linear-gradient(120deg,#041d2d_0%,#0b4a3c_60%,#0b5c46_100%)] text-white" : "bg-white text-char shadow-[0_0_0_1px_rgba(1,104,106,0.14)] hover:shadow-[0_0_0_1px_rgba(1,104,106,0.35)]"
                       }`}
                     >
                       <span className={`grid size-5 place-items-center rounded-full transition-all duration-500 ${on ? "bg-[#46c7b6] text-[#012f31]" : "bg-fog text-char/50"}`}>
@@ -217,9 +217,13 @@ export function Calculator() {
 
           {/* Receipt */}
           <div className="lg:col-span-5">
-            <div className="relative overflow-hidden rounded-[28px] bg-[linear-gradient(150deg,#011f21_0%,#01383a_55%,#01585a_100%)] p-6 text-white shadow-[0_50px_90px_-40px_rgba(1,47,49,0.8)] md:p-10 lg:sticky lg:top-28">
-              <span aria-hidden className="pointer-events-none absolute -right-24 -top-24 size-72 rounded-full bg-[radial-gradient(circle,rgb(70_199_182/0.35),transparent_65%)]" />
-              <span aria-hidden className="pointer-events-none absolute -bottom-28 -left-16 size-72 rounded-full bg-[radial-gradient(circle,rgb(247_178_140/0.22),transparent_65%)]" />
+            <div className="relative overflow-hidden rounded-[28px] bg-[linear-gradient(150deg,#041d2d_0%,#08362f_40%,#0b5c46_72%,#168a4c_100%)] p-6 text-white shadow-[0_50px_90px_-40px_rgba(4,45,36,0.85)] md:p-10 lg:sticky lg:top-28">
+              {/* fine line arcs instead of glows (no smoke) */}
+              <svg aria-hidden className="pointer-events-none absolute -right-px -top-px size-64 text-white/15" viewBox="0 0 256 256" fill="none" stroke="currentColor">
+                <circle cx="256" cy="0" r="80" />
+                <circle cx="256" cy="0" r="140" />
+                <circle cx="256" cy="0" r="200" strokeDasharray="4 8" />
+              </svg>
               <p className="relative text-[14px] text-white/60">Estimated first year</p>
               <p className="relative mt-3 text-[clamp(30px,3.4vw,48px)] leading-[1.05] tracking-[-0.035em]">
                 <Count value={min} />

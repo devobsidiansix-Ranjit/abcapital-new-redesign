@@ -9,12 +9,17 @@ import { statementParts } from "./data";
 gsap.registerPlugin(ScrollTrigger);
 
 const RING = "TEN YEARS OF EXPERIENCE · AB CAPITAL · DUBAI · ";
+/** Background photo, as in the hero: work over Dubai's free zones at golden hour, the Burj Khalifa behind. */
+const BG = "/wp-content/uploads/2026/10/Golden-Hour-Workday-Over-Dubai.webp";
 
 /**
  * The big statement, ten years in one sentence. A seal turns beside it: "10+" inside a ring of
  * text that spins as you scroll. As the sentence scrolls through, its words light up one by one
  * and small photos open inside the line between them. Point at a photo and its picture zooms while
  * a larger print of it lifts out above the line, without moving the words around it.
+ * It sits on a large rounded panel, after the A&A reference: the photo of work over Dubai at golden
+ * hour fills the panel under a navy, blue and green gradient (deep navy under the text, light over the
+ * skyline on the right), with the sentence in white. The photo drifts through the panel as you scroll (parallax).
  */
 export function Statement() {
   const root = useRef<HTMLElement>(null);
@@ -40,25 +45,30 @@ export function Statement() {
         else tl.fromTo(p, { opacity: 0.14, y: 14, filter: "blur(5px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.3, ease: "none" }, i * 0.1);
       });
       gsap.fromTo(el.querySelector("[data-ring]"), { rotate: -90 }, { rotate: 270, ease: "none", scrollTrigger: { trigger: el, start: "top bottom", end: "bottom top", scrub: true } });
+      // Parallax: the photo is taller than the panel and travels down through it over the whole section,
+      // still moving while the sentence is held in place, so the skyline drifts behind the words
+      gsap.fromTo(el.querySelector("[data-stbg] img"), { scale: 1.08, yPercent: -10 }, { scale: 1, yPercent: 10, ease: "none", scrollTrigger: { trigger: el, start: "top bottom", end: "bottom top", scrub: true } });
+      gsap.fromTo(el.querySelector("[data-stbg]"), { autoAlpha: 0 }, { autoAlpha: 1, ease: "none", scrollTrigger: { trigger: el, start: "top 95%", end: "top 45%", scrub: 0.6 } });
       gsap.fromTo(el.querySelector("[data-seal]"), { scale: 0.6, opacity: 0 }, { scale: 1, opacity: 1, ease: "none", scrollTrigger: { trigger: el, start: "top 85%", end: "top 40%", scrub: 0.6 } });
-      gsap.fromTo(el.querySelector("[data-orb]"), { yPercent: -30, rotate: 0 }, { yPercent: 30, rotate: 120, ease: "none", scrollTrigger: { trigger: el, start: "top bottom", end: "bottom top", scrub: true } });
     });
     return () => mm.revert();
   }, []);
 
   let n = 0;
   return (
-    <section ref={root} className="sec relative overflow-x-clip" aria-label="Ten years of experience">
-      <div
-        data-orb
-        aria-hidden
-        className="pointer-events-none absolute -right-[10vw] top-1/2 h-[60vw] w-[60vw] -translate-y-1/2 rounded-full bg-[conic-gradient(from_90deg,rgba(70,199,182,0.25),rgba(1,104,106,0.05),rgba(70,199,182,0.25))] opacity-70 [mask-image:radial-gradient(closest-side,#000_55%,transparent)]"
-      />
-      <div data-block className="wrap relative">
+    <section ref={root} className="st-dark sec relative overflow-x-clip" aria-label="Ten years of experience">
+      <div data-block className="wrap relative isolate">
+        {/* Panel behind the block: the photo, always visible, under the reference's navy, blue and green */}
+        <div data-stbg data-static aria-hidden className="pointer-events-none absolute -inset-y-12 left-1/2 -z-10 w-[calc(100vw-24px)] max-w-[1480px] -translate-x-1/2 overflow-hidden rounded-[28px] shadow-[0_50px_110px_-60px_rgba(4,29,45,0.85)] md:-top-16 md:-bottom-24 md:w-[calc(100vw-48px)] md:rounded-[32px]">
+          <img src={asset(BG)} alt="" loading="lazy" className="absolute inset-x-0 -top-[14%] h-[128%] w-full max-w-none object-cover object-[55%_70%] will-change-transform md:object-[60%_58%]" />
+          <span className="absolute inset-0 bg-[linear-gradient(180deg,rgba(4,29,45,0.95)_0%,rgba(4,29,45,0.9)_48%,rgba(0,87,165,0.42)_74%,rgba(29,120,60,0.18)_100%)] md:bg-[linear-gradient(90deg,rgba(4,29,45,0.95)_0%,rgba(4,29,45,0.86)_34%,rgba(0,87,165,0.42)_58%,rgba(0,87,165,0.1)_80%,rgba(37,171,74,0.06)_100%)]" />
+          <span className="absolute inset-0 hidden bg-[linear-gradient(180deg,rgba(4,29,45,0.25)_0%,transparent_28%,transparent_72%,rgba(4,29,45,0.35)_100%)] md:block" />
+        </div>
+
         <div className="flex items-center justify-between gap-6">
-          <p className="t-eyebrow text-ash">10+ years of experience</p>
+          <p className="t-eyebrow text-white/70">10+ years of experience</p>
           {/* The seal: 10+ inside a ring of turning text */}
-          <div data-seal aria-hidden className="relative grid size-[110px] shrink-0 place-items-center md:size-[150px]">
+          <div data-seal aria-hidden className="relative grid size-[110px] shrink-0 place-items-center rounded-full bg-white/85 shadow-[0_20px_50px_-24px_rgba(1,47,49,0.55)] backdrop-blur-md md:size-[150px]">
             <svg data-ring viewBox="0 0 200 200" className="absolute inset-0 h-full w-full">
               <defs>
                 <path id="st-ring" d="M100,100 m-80,0 a80,80 0 1,1 160,0 a80,80 0 1,1 -160,0" />
@@ -71,7 +81,7 @@ export function Statement() {
           </div>
         </div>
 
-        <p data-text className="mt-6 max-w-[28ch] text-[clamp(28px,min(4vw,7.4vh),60px)] font-medium leading-[1.12] tracking-[-0.035em] md:mt-2">
+        <p data-text className="mt-6 max-w-[28ch] text-white text-[clamp(28px,min(4vw,7.4vh),60px)] font-medium leading-[1.12] tracking-[-0.035em] md:mt-2">
           {statementParts.map((part, pi) => {
             if ("img" in part) {
               const k = n++;
@@ -95,6 +105,9 @@ export function Statement() {
             ));
           })}
         </p>
+
+        {/* Phones: room under the sentence where the photo shows clear */}
+        <div aria-hidden className="h-[220px] md:hidden" />
       </div>
     </section>
   );

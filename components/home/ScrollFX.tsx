@@ -145,7 +145,8 @@ export function ScrollFX() {
         pos.ty = e.clientY;
         dot.style.opacity = "1";
         const t = e.target as Element | null;
-        const big = !!t?.closest?.("a, button, summary, label, [role=tab], [data-card], [data-pill], .hbtn");
+        // Video thumbnails keep the small dot: the big inverted disc read as a bubble over the picture
+        const big = !t?.closest?.("[data-vcard]") && !!t?.closest?.("a, button, summary, label, [role=tab], [data-card], [data-pill], .hbtn");
         pos.ts = big ? 1 : 0.2;
       };
       const onLeave = () => (dot.style.opacity = "0");

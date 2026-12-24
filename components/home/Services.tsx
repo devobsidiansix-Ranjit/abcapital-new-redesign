@@ -11,15 +11,15 @@ const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 const smooth = (t: number) => t * t * (3 - 2 * t);
 const mix = (a: number, b: number, t: number) => Math.round(a + (b - a) * t);
 
-// The card's own background runs straight from mist to deep teal, as cuberto runs #eee to #000:
-// one solid colour per frame, never a layer faded over another, so the middle reads as a clean grey-teal.
-const PALE = [233, 241, 240];
-const DEEP = [1, 40, 42];
+// The card's own background runs straight from mist to deep navy, as cuberto runs #eee to #000:
+// one solid colour per frame, never a layer faded over another, so the middle reads as a clean grey.
+const PALE = [238, 240, 241];
+const DEEP = [7, 31, 51];
 const INK = [27, 27, 28];
 
 /**
  * Services as a stack of cards, after cuberto.com. Each card waits as a short pale row with its
- * title and number; as it rises up the screen it deepens from mist to grey-teal to deep teal and
+ * title and number; as it rises up the screen it deepens from mist to grey to deep navy and
  * opens (grid rows 0fr to 1fr), the service photo fading in behind the copy. Cards fold back when
  * you scroll up again.
  *
@@ -55,7 +55,9 @@ export function Services() {
       const c = smooth(clamp01((p - 0.5) / 0.5)); // copy arrives last
       q.inner.style.opacity = String(c);
       q.inner.style.transform = `translate3d(0, ${(1 - c) * 20}px, 0)`;
-      const h = smooth(clamp01((p - 0.1) / 0.6));
+      // The heading turns white as the card darkens behind it, keyed to the colour itself, so it never
+      // sits as grey on grey for long
+      const h = smooth(clamp01((bg - 0.22) / 0.3));
       q.head.style.color = `rgb(${mix(INK[0], 255, h)} ${mix(INK[1], 255, h)} ${mix(INK[2], 255, h)})`;
       q.num.style.opacity = String(0.45 + 0.25 * p);
     };
@@ -98,10 +100,13 @@ export function Services() {
         <ol ref={list} data-static className="mx-auto mt-14 grid max-w-[1160px] gap-2.5 md:mt-20">
           {services.map((s, i) => (
             <li key={s.title} data-svc className="relative isolate overflow-hidden rounded-[22px] bg-[#e9f1f0] md:rounded-[28px]">
-              {/* The service photo fills the whole card and fades in as it opens; a teal veil keeps the copy readable */}
-              <div data-vis aria-hidden className="absolute inset-0 -z-10 overflow-hidden opacity-0 will-change-[opacity]">
+              {/* AA Consultancy style: the photo sits beside the copy, never behind it. On desktop it fills the
+                  right half; on phones it is a strip at the foot, behind the button only. Its edge is faded with a
+                  mask, not a colour, so it melts into whatever colour the card has reached as it opens (no hard
+                  seam while the card is still grey). Heading and paragraph always stand on clean, solid ground. */}
+              <div data-vis aria-hidden className="absolute inset-x-0 bottom-0 -z-10 h-[46%] overflow-hidden opacity-0 will-change-[opacity] [mask-image:linear-gradient(180deg,transparent_0%,#000_55%)] md:inset-y-0 md:left-auto md:h-auto md:w-[50%] md:[mask-image:linear-gradient(90deg,transparent_0%,#000_45%)]">
                 <img data-img src={asset(s.image)} alt="" loading="lazy" className="h-full w-full object-cover will-change-transform" />
-                <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(1,31,33,0.84)_0%,rgba(1,40,42,0.62)_55%,rgba(1,40,42,0.45)_100%)] md:bg-[linear-gradient(90deg,rgba(1,31,33,0.9)_0%,rgba(1,40,42,0.64)_45%,rgba(1,40,42,0.18)_100%)]" />
+                <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(7,31,51,0.55)_0%,rgba(10,64,122,0.4)_55%,rgba(10,64,122,0.15)_100%)] md:bg-[linear-gradient(90deg,rgba(7,31,51,0.55)_0%,rgba(10,64,122,0.4)_40%,rgba(10,64,122,0.08)_100%)]" />
               </div>
 
               <div className="relative px-6 py-6 md:px-12 md:py-9">
@@ -112,7 +117,7 @@ export function Services() {
                 <div data-body className="grid" style={{ gridTemplateRows: "0fr" }}>
                   <div className="min-h-0 overflow-hidden">
                     <div data-inner className="pt-5 opacity-0 md:pt-7">
-                      <p className="max-w-[44ch] text-[16px] leading-[1.55] text-white/85 md:text-[19px]">{s.text}</p>
+                      <p className="max-w-[44ch] text-[16px] leading-[1.55] text-white/85 md:max-w-[40ch] md:text-[19px]">{s.text}</p>
                       <div className="mt-7 pb-1 md:mt-9">
                         <Button href={s.href} variant="light" size="sm" icon={
                             <span aria-hidden className="hbtn-dot">

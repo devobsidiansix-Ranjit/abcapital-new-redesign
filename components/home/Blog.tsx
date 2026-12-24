@@ -19,10 +19,11 @@ const Dot = () => (
 );
 
 /**
- * The resource library, in the manner of award-winning studio sites: a lead article whose photo
+ * The blog, in the manner of award-winning studio sites: a lead article whose photo
  * opens from a mask and drifts as you scroll, then an index of the latest articles. On desktop a
  * preview of the article under the pointer follows the cursor, leaning into the movement, and
  * slides to the next picture as you move down the list; rows draw their rule and rise in turn.
+ * Every article, the lead and each row, carries its own "Read blog" button.
  */
 export function Blog() {
   const root = useRef<HTMLElement>(null);
@@ -89,7 +90,7 @@ export function Blog() {
     <section ref={root} className="sec relative" aria-labelledby="blog-title">
       <div className="wrap">
         <div className="grid gap-6 lg:grid-cols-12">
-          <p className="t-eyebrow text-ash lg:col-span-3 lg:pt-4">Resource library</p>
+          <p className="t-eyebrow text-ash lg:col-span-3 lg:pt-4">Blog</p>
           <div className="flex flex-wrap items-end justify-between gap-6 lg:col-span-9">
             <h2 id="blog-title" className="t-h2 max-w-[15ch]">
               Read before <span className="abh-grad-text">you decide.</span>
@@ -105,7 +106,7 @@ export function Blog() {
           <Link href={lead.href} className="group mt-14 grid items-end gap-8 md:mt-20 lg:grid-cols-12 lg:gap-10">
             <div data-lead-frame className="relative aspect-[16/10] overflow-hidden rounded-[28px] bg-fog lg:col-span-7">
               <img src={asset(lead.image)} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover will-change-transform" />
-              <span aria-hidden className="absolute inset-0 bg-gradient-to-t from-[#012a2b]/35 via-transparent to-transparent opacity-0 transition-opacity duration-700 group-hover:opacity-100" />
+              <span aria-hidden className="absolute inset-0 bg-gradient-to-t from-[#0d1012]/35 via-transparent to-transparent opacity-0 transition-opacity duration-700 group-hover:opacity-100" />
               <span className="absolute left-5 top-5 rounded-full bg-white/85 px-4 py-2 text-[13px] font-medium text-char backdrop-blur">Latest</span>
             </div>
             <div data-lead-copy className="lg:col-span-5 lg:pb-4">
@@ -117,7 +118,7 @@ export function Blog() {
               <p className="t-body mt-4 max-w-[46ch] text-ash">{lead.text}</p>
               <span className="mt-7 inline-flex">
                 <Button as="span" variant="primary" size="sm" group icon={<Dot />}>
-                  Read the article
+                  Read blog
                 </Button>
               </span>
             </div>
@@ -131,11 +132,11 @@ export function Blog() {
                 <Link
                   href={post.href}
                   onPointerEnter={() => setActive(i)}
-                  className="group relative grid grid-cols-[88px_1fr] items-center gap-x-5 gap-y-2 py-6 md:grid-cols-[60px_150px_1fr_130px_44px] md:gap-x-8 md:py-8"
+                  className="group relative grid grid-cols-[88px_1fr] items-center gap-x-5 gap-y-2 py-6 md:grid-cols-[60px_150px_1fr_130px_auto] md:gap-x-8 md:py-8"
                 >
                   {/* Soft sweep behind the row on hover */}
-                  <span aria-hidden className="absolute inset-0 -z-10 origin-left scale-x-0 rounded-[18px] bg-[linear-gradient(90deg,rgb(228_244_240/0.9),rgb(251_240_233/0.6))] transition-transform duration-700 ease-[cubic-bezier(.16,1,.3,1)] group-hover:scale-x-100 max-md:hidden" />
-                  <span className="row-span-2 block aspect-square overflow-hidden rounded-[14px] bg-fog md:hidden">
+                  <span aria-hidden className="absolute inset-0 -z-10 origin-left scale-x-0 rounded-[18px] bg-[linear-gradient(90deg,rgb(238_240_241/0.9),rgb(246_246_247/0.6))] transition-transform duration-700 ease-[cubic-bezier(.16,1,.3,1)] group-hover:scale-x-100 max-md:hidden" />
+                  <span className="row-span-3 block aspect-square self-start overflow-hidden rounded-[14px] bg-fog md:hidden">
                     <img src={asset(post.image)} alt="" loading="lazy" className="h-full w-full object-cover" />
                   </span>
                   <span className="hidden overflow-hidden md:block">
@@ -155,10 +156,10 @@ export function Blog() {
                   <span className="hidden overflow-hidden text-right md:block">
                     <span data-rise className="tnum block text-[14px] text-ash">{post.date}</span>
                   </span>
-                  <span className="hidden md:block">
-                    <span className="grid size-11 place-items-center rounded-full text-char shadow-[0_0_0_1px_rgba(1,104,106,0.18)] transition-all duration-500 ease-[cubic-bezier(.16,1,.3,1)] group-hover:rotate-45 group-hover:bg-[#012f31] group-hover:text-white group-hover:shadow-none">
-                      <ArrowUpRight size={18} />
-                    </span>
+                  <span className="col-start-2 mt-1 md:col-start-auto md:mt-0 md:pr-2">
+                    <Button as="span" variant="ghost" size="sm" group className="whitespace-nowrap" icon={<Dot />}>
+                      Read blog
+                    </Button>
                   </span>
                 </Link>
               </li>

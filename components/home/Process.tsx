@@ -7,15 +7,21 @@ import { steps } from "./data";
 
 gsap.registerPlugin(ScrollTrigger);
 
-/** Smooth path through the step markers: leaves each marker straight down and swings into the next. */
-function pathThrough(pts: { x: number; y: number }[]) {
+/**
+ * Smooth path through the step markers. From each marker it runs straight down until it has
+ * cleared that step's text (`below`), and only then swings across to the next marker, so the
+ * line never runs through a title that wraps onto two lines.
+ */
+function pathThrough(pts: { x: number; y: number; below: number }[]) {
   if (!pts.length) return "";
   let d = `M ${pts[0].x} ${pts[0].y - 60} L ${pts[0].x} ${pts[0].y}`;
   for (let i = 1; i < pts.length; i++) {
     const a = pts[i - 1];
     const b = pts[i];
-    const dy = b.y - a.y;
-    d += ` C ${a.x} ${a.y + dy * 0.62}, ${b.x} ${b.y - dy * 0.62}, ${b.x} ${b.y}`;
+    const from = Math.min(Math.max(a.y, a.below), b.y - 40);
+    if (from > a.y) d += ` L ${a.x} ${from}`;
+    const dy = b.y - from;
+    d += ` C ${a.x} ${from + dy * 0.62}, ${b.x} ${b.y - dy * 0.62}, ${b.x} ${b.y}`;
   }
   const last = pts[pts.length - 1];
   return `${d} L ${last.x} ${last.y + 40}`;
@@ -25,8 +31,9 @@ function pathThrough(pts: { x: number; y: number }[]) {
  * Process, eight steps.
  * Phones: a numbered list with a thin line drawn with the scroll.
  * Desktop: the steps sit left and right in a zigzag and one thick gradient line winds down
- * through every step marker as you scroll, with a glowing head; each step lights up as the
- * line reaches it, and everything rewinds when you scroll back up.
+ * through every step marker as you scroll, with a glowing head.
+ * Every screen: each step slides in as it comes up the screen (from its own side on desktop),
+ * lights up as the line reaches it and stays lit; scrolling back up rewinds both.
  */
 export function Process() {
   const list = useRef<HTMLOListElement>(null);
@@ -36,12 +43,23 @@ export function Process() {
     if (!el) return;
     const mm = gsap.matchMedia();
 
-    // Steps light up at 62 % of the viewport on every screen size
-    mm.add("(prefers-reduced-motion: no-preference)", () => {
-      el.querySelectorAll("li").forEach((li) => {
+    // Each step slides in as it comes up the screen, then lights up (and stays lit) once it
+    // reaches 62 % of the viewport, where the line's head is. Both rewind on the way back up.
+    mm.add({ wide: "(min-width: 1024px)", ok: "(prefers-reduced-motion: no-preference)" }, (ctx) => {
+      const { wide, ok } = ctx.conditions as { wide: boolean; ok: boolean };
+      if (!ok) return;
+      el.querySelectorAll<HTMLElement>("li").forEach((li, i) => {
         li.classList.remove("is-on");
-        ScrollTrigger.create({ trigger: li, start: "top 62%", toggleClass: { targets: li, className: "is-on" } });
+        const dot = li.querySelector("[data-dot]");
+        const body = li.querySelector("[data-body]");
+        const tl = gsap
+          .timeline({ paused: true, defaults: { ease: "expo.out" } })
+          .fromTo(dot, { scale: 0.3, autoAlpha: 0 }, { scale: 1, autoAlpha: 1, duration: 0.9, ease: "back.out(2)" }, 0)
+          .fromTo(body, { autoAlpha: 0, x: wide ? (i % 2 ? 60 : -60) : 0, y: wide ? 0 : 28 }, { autoAlpha: 1, x: 0, y: 0, duration: 1.1 }, 0.08);
+        ScrollTrigger.create({ trigger: li, start: "top 88%", onEnter: () => tl.timeScale(1).play(), onLeaveBack: () => tl.timeScale(1.6).reverse() });
+        ScrollTrigger.create({ trigger: li, start: "top 62%", onEnter: () => li.classList.add("is-on"), onLeaveBack: () => li.classList.remove("is-on") });
       });
+      return () => el.querySelectorAll("li").forEach((li) => li.classList.add("is-on"));
     });
 
     // Phones and tablets: the thin vertical line
@@ -73,9 +91,12 @@ export function Process() {
 
       const build = () => {
         const box = el.getBoundingClientRect();
-        const pts = Array.from(el.querySelectorAll<HTMLElement>("[data-dot]")).map((d) => {
-          const r = d.getBoundingClientRect();
-          return { x: r.left - box.left + r.width / 2, y: r.top - box.top + r.height / 2 };
+        const pts = Array.from(el.querySelectorAll<HTMLElement>("li")).map((li) => {
+          const r = li.querySelector<HTMLElement>("[data-dot]")!.getBoundingClientRect();
+          // The text box's layout bottom (offsets ignore the slide-in transform), plus a little air
+          const body = li.querySelector<HTMLElement>("[data-body]")!;
+          const below = li.offsetTop + body.offsetTop + body.offsetHeight + 22;
+          return { x: r.left - box.left + r.width / 2, y: r.top - box.top + r.height / 2, below };
         });
         svg.setAttribute("viewBox", `0 0 ${box.width} ${box.height}`);
         const d = pathThrough(pts);
@@ -153,7 +174,7 @@ export function Process() {
           {steps.map((s, i) => (
             <li
               key={s.title}
-              className={`is-on group relative grid grid-cols-[32px_1fr] gap-6 pb-12 last:pb-0 lg:w-[40%] lg:grid-cols-[48px_1fr] lg:pb-24 ${i % 2 ? "lg:ml-[56%]" : "lg:ml-[4%]"}`}
+              className={`is-on group relative grid grid-cols-[32px_1fr] gap-6 pb-12 last:pb-0 lg:w-[40%] lg:grid-cols-[48px_1fr] lg:pb-28 ${i % 2 ? "lg:ml-[56%]" : "lg:ml-[4%]"}`}
             >
               <span
                 data-dot
@@ -161,7 +182,7 @@ export function Process() {
               >
                 {i + 1}
               </span>
-              <div className="pt-0.5 lg:pt-2">
+              <div data-body className="pt-0.5 lg:pt-2">
                 <h3 className="text-[clamp(22px,2.2vw,32px)] leading-[1.15] tracking-[-0.025em] text-char/35 transition-colors duration-[350ms] group-[.is-on]:text-char">{s.title}</h3>
                 {s.text && <p className="mt-3 max-w-[46ch] text-[16px] leading-[1.5] text-ash">{s.text}</p>}
               </div>

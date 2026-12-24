@@ -86,37 +86,37 @@ export const services = [
     title: "Business establishment",
     text: "Mainland, free zone and offshore formation, from choosing the activity to the issued licence, with the regulatory steps handled for you.",
     href: "/dubai/",
-    image: `${up}/2026/10/Golden-Hour-Workday-Over-Dubai.webp`,
+    image: "/assets/images/services/establishment.jpg",
   },
   {
     title: "Bank account opening",
     text: "Corporate and personal accounts with UAE banks. We prepare the file, match you to the bank and follow it to approval.",
     href: "/business-banking-solutions/",
-    image: `${up}/2024/01/dubai-1024x1024.jpg`,
+    image: "/assets/images/services/bank-account.jpg",
   },
   {
     title: "Accounting and bookkeeping",
     text: "Bookkeeping and accounts kept to UAE requirements, so your records are ready for VAT, corporate tax and the bank.",
     href: "/accounting-bookkeeping/",
-    image: "/assets/images/bg-img.jpg",
+    image: "/assets/images/services/accounting.jpg",
   },
   {
     title: "VAT compliance",
     text: "VAT registration, returns and guidance on the rules that apply to your business, so you meet every legal requirement.",
     href: "/taxation-compliance/",
-    image: "/assets/images/card-bg-img.jpg",
+    image: "/assets/images/services/vat.jpg",
   },
   {
     title: "Corporate tax advisory",
     text: "Registration, returns and advice from an FTA-approved tax agent, including Small Business Relief where it applies.",
     href: "/taxation-compliance/",
-    image: "/assets/images/img-5.jpg",
+    image: "/assets/images/services/corporate-tax.jpg",
   },
   {
     title: "PRO services",
     text: "Government documents, approvals and paperwork handled by our PRO team, so you can focus on running the business.",
     href: "/contact/",
-    image: `${up}/2024/01/offshore-scaled.jpg`,
+    image: "/assets/images/services/pro.jpg",
   },
 ];
 
@@ -147,6 +147,21 @@ export const packages = [
   },
 ];
 
+/**
+ * The packages side by side, one value per package in the order above. Read straight off each
+ * package's feature list: true when it is listed, false when that package does not list it,
+ * text where the listing words it differently.
+ */
+export const packageCompare: { label: string; values: (boolean | string)[] }[] = [
+  { label: "Visas included", values: ["None", "1 visa", "None", "1 visa"] },
+  { label: "Business licence", values: [true, true, true, true] },
+  { label: "MOA and AOA", values: [true, "Drafting included", true, true] },
+  { label: "100% foreign ownership", values: [true, true, true, true] },
+  { label: "Flexi desk", values: [true, true, "Option", false] },
+  { label: "Free tax and VAT session", values: [true, true, true, true] },
+  { label: "Dedicated account manager", values: [true, false, true, true] },
+];
+
 export const steps: { title: string; text?: string }[] = [
   { title: "Choose your business activity" },
   { title: "Take initial approvals" },
@@ -160,15 +175,17 @@ export const steps: { title: string; text?: string }[] = [
 
 export const proof = {
   lead: { value: 1439, suffix: "+", label: "companies formed" },
-  /** n/suffix count up; text is the line under the label. Images are from abcapital.ae. */
+  /**
+   * n/suffix count up; text is the line under the label; icon picks the tile's drawing.
+   * The ten years of experience are told once, in the statement section above, not here.
+   */
   more: [
-    { value: "2,156+", n: 2156, pre: "", suffix: "+", label: "accounts opened", text: "Corporate and personal accounts with UAE banks.", image: `${up}/2024/01/dubai-1024x1024.jpg` },
-    { value: "94%", n: 94, pre: "", suffix: "%", label: "account opening approval", text: "We prepare the file and match you to the right bank.", image: `${up}/2026/10/Golden-Hour-Workday-Over-Dubai.webp` },
-    { value: "50+", n: 50, pre: "", suffix: "+", label: "nationalities served", text: "Founders from India, Europe, Africa, Asia and beyond.", image: `${up}/2025/07/Dubai-1024x1024.jpg` },
-    { value: "300+", n: 300, pre: "", suffix: "+", label: "corporate tax registrations in 2025", text: "Handled as an FTA approved tax agency, TAN 30008239.", image: "/assets/images/card-bg-img.jpg" },
-    { value: "15+", n: 15, pre: "", suffix: "+", label: "people in the team", text: "Formation, banking, accounting and tax under one roof.", image: `${up}/2026/09/2.png` },
-    { value: "10+", n: 10, pre: "", suffix: "+", label: "years of experience", text: "A personal consultant for every client, start to finish.", image: `${up}/2026/01/WhatsApp-Image-2026-01-07-at-1.05.09-PM-1.jpeg` },
-  ],
+    { value: "2,156+", n: 2156, pre: "", suffix: "+", label: "accounts opened", text: "Corporate and personal accounts with UAE banks.", icon: "bank" },
+    { value: "94%", n: 94, pre: "", suffix: "%", label: "account opening approval", text: "We prepare the file and match you to the right bank.", icon: "approval" },
+    { value: "50+", n: 50, pre: "", suffix: "+", label: "nationalities served", text: "Founders from India, Europe, Africa, Asia and beyond.", icon: "globe" },
+    { value: "300+", n: 300, pre: "", suffix: "+", label: "corporate tax registrations in 2025", text: "Handled as an FTA approved tax agency, TAN 30008239.", icon: "tax" },
+    { value: "15+", n: 15, pre: "", suffix: "+", label: "people in the team", text: "Formation, banking, accounting and tax under one roof.", icon: "team" },
+  ] as { value: string; n: number; pre: string; suffix: string; label: string; text: string; icon: "bank" | "approval" | "globe" | "tax" | "team" }[],
   note: "Figures current as at December 2026 and updated quarterly.",
 };
 
@@ -209,12 +226,12 @@ export const tools = {
   big: { title: "Business setup cost calculator", text: "Pick the jurisdiction, activity and visas. See the authority fee and our fee on separate lines.", href: "/cost-calculator/", image: `${up}/2025/12/dubai-business-setup-cost-calculator.png` },
   tax: { title: "UAE corporate tax calculator", text: "Work out what you owe at 0% and 9%.", href: "/uae-corporate-tax-calculator/", image: "/assets/images/bg-img-9.png" },
   small: [
-    { title: "Mainland or free zone?", href: "/mainland-vs-free-zone-uae-quiz/", icon: "split", image: "/assets/images/bg-img.jpg" },
-    { title: "Business licence finder", href: "/which-uae-business-license-do-i-need/", icon: "licence", image: `${up}/2026/01/WhatsApp-Image-2026-01-23-at-17.28.22.jpeg` },
-    { title: "Bank account eligibility", href: "/uae-business-bank-account-opening-eligibility-checker/", icon: "bank", image: "/assets/images/img-5.jpg" },
-    { title: "Golden visa checker", href: "/uae-golden-visa-eligibility-quiz/", icon: "visa", image: `${up}/2025/07/Dubai-1024x1024.jpg` },
-    { title: "Corporate tax deadline", href: "/corporate-tax-deadline-calculator/", icon: "deadline", image: "/assets/images/card-bg-img.jpg" },
-    { title: "E-invoicing readiness", href: "/e-invoicing-service-provider-uae/", icon: "invoice", image: `${up}/2026/10/Golden-Hour-Workday-Over-Dubai.webp` },
+    { title: "Mainland or free zone?", kind: "Quiz", text: "Answer a few questions and see which setup suits you.", cta: "Take the quiz", href: "/mainland-vs-free-zone-uae-quiz/", icon: "split", image: "/assets/images/bg-img.jpg" },
+    { title: "Business licence finder", kind: "Finder", text: "Find the licence type your business activity needs.", cta: "Find my licence", href: "/which-uae-business-license-do-i-need/", icon: "licence", image: "/assets/images/services/corporate-tax.jpg" },
+    { title: "Bank account eligibility", kind: "Checker", text: "Check if your company can open a UAE business account.", cta: "Check now", href: "/uae-business-bank-account-opening-eligibility-checker/", icon: "bank", image: "/assets/images/img-5.jpg" },
+    { title: "Golden visa checker", kind: "Quiz", text: "See if you qualify for a UAE Golden Visa.", cta: "Check now", href: "/uae-golden-visa-eligibility-quiz/", icon: "visa", image: `${up}/2025/07/Dubai-1024x1024.jpg` },
+    { title: "Corporate tax deadline", kind: "Calculator", text: "Work out your filing deadline from your financial year.", cta: "Find my date", href: "/corporate-tax-deadline-calculator/", icon: "deadline", image: "/assets/images/card-bg-img.jpg" },
+    { title: "E-invoicing readiness", kind: "Guide", text: "See what UAE e-invoicing will need from your business.", cta: "Read the guide", href: "/e-invoicing-service-provider-uae/", icon: "invoice", image: `${up}/2026/10/Golden-Hour-Workday-Over-Dubai.webp` },
   ],
 };
 
@@ -368,7 +385,10 @@ export const bankLogos: { src: string; alt: string }[] = [
   ["rank.jpg", "RAKBANK"], ["adi.jpg", "ADIB"], ["DIB.jpg", "DIB"], ["emirate-islamic.jpg", "Emirates Islamic"],
   ["commerial-bank.jpg", "CBD"], ["sharjah.jpg", "Sharjah Islamic Bank"], ["Ajma-bank.jpg", "Ajman Bank"], ["ruya.jpg", "Ruya"],
   ["UBL.jpg", "UBL"], ["AI-marah.jpg", "Al Maryah Community Bank"], ["banq.jpg", "Banque Misr"], ["ABC.jpg", "ABC"],
-].map(([f, alt]) => ({ src: `${opt}/2026/06/${f}`, alt }));
+].map(([f, alt]) => ({ src: `${opt}/2026/06/${f}`, alt })).concat([
+  // Cropped from the live site's bank strip (uploads/2025/06/Banks-v1.png)
+  { src: "/assets/images/banks/adcb.jpg", alt: "ADCB" },
+]);
 
 export const promises = [
   { title: "Transparent pricing", text: "Clear, itemised quotes upfront. You always know exactly what you are paying for." },
@@ -387,11 +407,9 @@ export const statementParts: ({ t: string; hi?: boolean } | { img: string; alt: 
   { t: "For ten years," },
   { img: `${up}/2025/07/Dubai-1024x1024.jpg`, alt: "Dubai at night" },
   { t: "a personal consultant", hi: true },
-  { img: `${up}/2026/01/WhatsApp-Image-2026-01-07-at-1.05.09-PM-1.jpeg`, alt: "An AB Capital consultant" },
   { t: "for every client and one team under one roof" },
-  { img: `${up}/2026/10/Golden-Hour-Workday-Over-Dubai.webp`, alt: "Working over Dubai at golden hour" },
+  { img: "/assets/images/statement/dubai.jpg", alt: "The Dubai skyline at sunset" },
   { t: "for licensing, banking, accounting, tax and PRO," },
-  { img: `${up}/2026/09/2.png`, alt: "An AB Capital adviser in the Dubai office" },
   { t: "handled end to end", hi: true },
   { t: "across the UAE." },
 ];
@@ -512,6 +530,10 @@ export const extras = [
     text: "Delivered through Ardentax IT Solutions FZCO, listed on the Ministry of Finance register of Accredited Service Providers.",
     href: "/e-invoicing-service-provider-uae/",
     cta: "Know more about e-invoicing",
+    // From abcapital.ae/e-invoicing-service-provider-uae/
+    image: "/assets/images/extras/e-invoicing-provider.jpg",
+    alt: "A consultant sending digital invoices from a laptop, the Dubai skyline behind",
+    pos: "object-[62%_50%]",
   },
   {
     tag: "Free quiz",
@@ -519,6 +541,10 @@ export const extras = [
     text: "Answer a 60 second quiz and find out if you need a commercial, professional, trading or industrial licence, or a freelance permit.",
     href: "/which-uae-business-license-do-i-need/",
     cta: "Take the free quiz",
+    // From abcapital.ae (e-invoicing page): picking one option from a set, ticked off
+    image: "/assets/images/extras/licence-quiz.jpg",
+    alt: "A business owner choosing between licence options on a screen, with ticks beside each",
+    pos: "object-[58%_45%]",
   },
 ];
 
@@ -594,6 +620,9 @@ export const blogPosts = [
 const ig = `${up}/sb-instagram-feed-images`;
 export const instagram = {
   handle: "abcapital.ae",
+  name: "AB Capital Services",
+  /** From the public profile page (instagram.com/abcapital.ae), as at 24 December 2026 */
+  stats: { posts: "1,056", followers: "853", following: "291" },
   bio: "Accounting | Auditing | Taxation | Business Formation | Banking Solutions",
   avatar: `${ig}/abcapital.ae.webp`,
   posts: [
@@ -656,3 +685,71 @@ export const estimator = {
   ],
   note: "An estimate from published package prices and typical fee ranges. Every quote is confirmed in writing before you pay.",
 } as const;
+
+/** Google reviews, copied from the live home page (Trustindex widget): original names, text, stars and profile photos. */
+export const googleReviews: { name: string; avatar: string | null; stars: number; date: string; time: string; text: string }[] = [
+  {
+    "name": "Gyan Chauhan",
+    "time": "2026-09-29",
+    "avatar": "/assets/images/reviews/gyan-chauhan.jpg",
+    "stars": 5,
+    "date": "September 2026",
+    "text": "I am satisfied with their service. They are very prompt."
+  },
+  {
+    "name": "Nayyer Abrar",
+    "time": "2026-09-28",
+    "avatar": "/assets/images/reviews/nayyer-abrar.jpg",
+    "stars": 5,
+    "date": "September 2026",
+    "text": "My expience with AB Capital excellent and satisfactory. I refer it service strogly."
+  },
+  {
+    "name": "Muhammad Arshad",
+    "time": "2026-09-26",
+    "avatar": "/assets/images/reviews/muhammad-arshad.jpg",
+    "stars": 5,
+    "date": "September 2026",
+    "text": "Good quality service"
+  },
+  {
+    "name": "Mohammed Ibrahim",
+    "time": "2026-09-09",
+    "avatar": "/assets/images/reviews/mohammed-ibrahim.jpg",
+    "stars": 5,
+    "date": "September 2026",
+    "text": "very nice"
+  },
+  {
+    "name": "zzz -",
+    "time": "2026-08-25",
+    "avatar": "/assets/images/reviews/zzz.jpg",
+    "stars": 5,
+    "date": "August 2026",
+    "text": "Had a great experience with AB Capital Services FZC. Garima, Noor, and the whole team were extremely helpful throughout the process. They helped with everything from setting up the company and opening the company and personal bank accounts to arranging the visa.\n\nThe whole process was smooth, quick, and hassle-free. They were always available and genuinely helpful whenever I had questions. Highly recommend the team at AB Capital Services! ⭐⭐⭐⭐⭐"
+  },
+  {
+    "name": "khonji 1976",
+    "time": "2026-08-17",
+    "avatar": "/assets/images/reviews/khonji-1976.jpg",
+    "stars": 5,
+    "date": "August 2026",
+    "text": "I am really satisfied, thank you."
+  },
+  {
+    "name": "riyas mtl",
+    "time": "2026-06-23",
+    "avatar": "/assets/images/reviews/riyas-mtl.jpg",
+    "stars": 5,
+    "date": "June 2026",
+    "text": "I was highly impressed by how straightforward and efficient the entire experience was. Teena was friendly, and the clear instructions made submitting my documentation seamless."
+  },
+  {
+    "name": "drprabhakar thota",
+    "time": "2026-06-02",
+    "avatar": "/assets/images/reviews/drprabhakar-thota.jpg",
+    "stars": 5,
+    "date": "June 2026",
+    "text": "I would like to express my sincere appreciation to AB Capital for their exceptional assistance in opening my business account with ADIB Bank.\n\nTheir team was highly professional, knowledgeable, and supportive throughout the entire process. They guided me step-by-step, ensured all documentation was completed correctly, and made the account opening process smooth and hassle-free.\n\nThanks to their expertise and dedication, my business account was opened efficiently and without any complications. I truly value their prompt communication and commitment to customer satisfaction.\n\nI highly recommend AB Capital to any entrepreneur or business owner seeking reliable banking and business support services in the UAE.\n\nThank you, AB Capital, for your outstanding service!\n\n⭐⭐⭐⭐⭐ Highly Recommended\nDr. T. Prabhakar\nToppers World Exam Preparation Centre LLC"
+  }
+];

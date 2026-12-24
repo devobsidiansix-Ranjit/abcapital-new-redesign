@@ -4,7 +4,7 @@ import SmoothScroll from "@/components/SmoothScroll";
 
 const headingFont = Poppins({
   subsets: ["latin"],
-  weight: ["500", "600", "700", "800"],
+  weight: ["400", "500", "600", "700", "800"],
   variable: "--font-heading",
   display: "swap",
 });

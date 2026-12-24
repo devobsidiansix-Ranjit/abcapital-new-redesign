@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, Boxes, Building2, Globe } from "lucide-react";
 import { useLenis } from "@/components/SmoothScroll";
 import { Button } from "./Button";
 import { comparison, jurisdictions } from "./data";
@@ -37,6 +37,9 @@ const callouts = [
   { anchor: "o-isle", state: 2, value: "0 m²", text: "office in the UAE", side: "r" },
   { anchor: "o-sea", state: 2, value: "Abroad", text: "hold investments, trade outside", side: "l" },
 ] as const;
+
+/** Icon on each jurisdiction button. */
+const icons = [Building2, Boxes, Globe];
 
 /** Setup time in days, from the comparison table, drawn on a 14 day dial. */
 const days: [number, number][] = [[7, 14], [3, 7], [5, 10]];
@@ -127,27 +130,42 @@ export function Jurisdictions() {
             </h2>
             </div>
 
-            <div role="tablist" aria-label="Jurisdictions" className="order-3 grid grid-cols-3 gap-2 lg:mt-10">
-              {jurisdictions.map((j, i) => (
-                <button
-                  key={j.key}
-                  type="button"
-                  role="tab"
-                  aria-selected={active === i}
-                  aria-controls={`jur-panel-${j.key}`}
-                  onClick={() => go(i)}
-                  className="group text-left"
-                >
-                  <span className="relative block h-[3px] overflow-hidden rounded-full bg-[#dfe7e7]">
-                    <span
-                      ref={(n) => { bars.current[i] = n; }}
-                      className={`absolute inset-0 origin-left rounded-full bg-[#12a39a] transition-transform duration-500 lg:transition-none ${active >= i ? "scale-x-100" : "scale-x-0"}`}
-                    />
-                  </span>
-                  <span className={`mt-3 block text-[12px] tabular-nums transition-colors duration-300 ${active === i ? "text-[#01686a]" : "text-ash"}`}>0{i + 1}</span>
-                  <span className={`block text-[16px] font-medium transition-colors duration-300 ${active === i ? "text-char" : "text-ash group-hover:text-char"}`}>{j.name}</span>
-                </button>
-              ))}
+            {/* Jurisdiction buttons: the active one filled, the others raised white buttons */}
+            <div role="tablist" aria-label="Jurisdictions" className="order-3 grid grid-cols-3 gap-2 sm:gap-3 lg:mt-10">
+              {jurisdictions.map((j, i) => {
+                const on = active === i;
+                const Icon = icons[i];
+                return (
+                  <button
+                    key={j.key}
+                    type="button"
+                    role="tab"
+                    aria-selected={on}
+                    aria-controls={`jur-panel-${j.key}`}
+                    onClick={() => go(i)}
+                    className={`group relative cursor-pointer overflow-hidden rounded-2xl px-3 pt-3 pb-4 text-left transition-[transform,box-shadow,background-color,color] duration-300 ease-[cubic-bezier(.16,1,.3,1)] active:scale-[0.97] sm:px-4 sm:pt-3.5 ${
+                      on
+                        ? "bg-[linear-gradient(135deg,#01585a_0%,#0f8f86_60%,#19b3a4_100%)] text-white shadow-[0_16px_32px_-14px_rgba(1,88,90,0.75)]"
+                        : "bg-white text-char shadow-[0_0_0_1px_rgba(1,104,106,0.16),0_10px_24px_-16px_rgba(1,72,74,0.45)] hover:-translate-y-1 hover:shadow-[0_0_0_1.5px_rgba(1,104,106,0.45),0_18px_32px_-18px_rgba(1,72,74,0.55)]"
+                    }`}
+                  >
+                    <span className="flex items-center justify-between gap-2">
+                      <span aria-hidden className={`grid size-8 place-items-center rounded-full transition-colors duration-300 sm:size-9 ${on ? "bg-white/20 text-white" : "bg-[#e6f4f2] text-[#01686a] group-hover:bg-[#01686a] group-hover:text-white"}`}>
+                        <Icon size={17} strokeWidth={1.9} />
+                      </span>
+                      <span className={`text-[12px] tabular-nums ${on ? "text-white/75" : "text-ash"}`}>0{i + 1}</span>
+                    </span>
+                    <span className="mt-2.5 block text-[14px] leading-tight font-semibold sm:text-[16px]">{j.name}</span>
+                    {/* Progress through the three layouts */}
+                    <span aria-hidden className={`absolute inset-x-0 bottom-0 h-[3px] ${on ? "bg-white/25" : "bg-[#dfe7e7]"}`}>
+                      <span
+                        ref={(n) => { bars.current[i] = n; }}
+                        className={`absolute inset-0 origin-left transition-transform duration-500 lg:transition-none ${on ? "bg-white" : "bg-[#12a39a]"} ${active >= i ? "scale-x-100" : "scale-x-0"}`}
+                      />
+                    </span>
+                  </button>
+                );
+              })}
             </div>
 
             {/* Panels share one grid cell; the active one rolls in */}
@@ -187,7 +205,7 @@ export function Jurisdictions() {
 
           {/* 3D city */}
           <div className="relative order-2 lg:order-none lg:col-span-7">
-            <div className="relative h-[clamp(300px,80vw,460px)] overflow-hidden rounded-[28px] bg-[radial-gradient(120%_90%_at_50%_10%,#ffffff_0%,#eef6f5_55%,#dcefeb_100%)] shadow-[inset_0_0_0_1px_rgba(1,104,106,0.12)] lg:h-[min(72svh,640px)]">
+            <div className="relative h-[clamp(300px,80vw,460px)] overflow-hidden rounded-[28px] bg-[linear-gradient(180deg,#9fd3f5_0%,#cfe6f4_38%,#fbe3d4_72%,#fcd2b6_100%)] shadow-[inset_0_0_0_1px_rgba(1,104,106,0.12)] lg:h-[min(72svh,640px)]">
               <canvas ref={canvas} aria-hidden className="absolute inset-0 size-full" />
 
               {/* Labels that hang from the model; positioned every frame by the scene */}
@@ -231,8 +249,8 @@ export function Jurisdictions() {
         </div>
       </div>
 
-      <div className="wrap pb-12 md:pb-16">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="wrap pt-10 pb-12 md:pb-16 lg:pt-4">
+        <div className="flex flex-col gap-4 border-t border-char/10 pt-8 sm:flex-row sm:items-center sm:justify-between">
           <Button
             type="button"
             aria-expanded={table}

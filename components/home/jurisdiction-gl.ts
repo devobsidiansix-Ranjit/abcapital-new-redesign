@@ -1,11 +1,12 @@
 import * as THREE from "three";
 
 /**
- * A small model city for the Jurisdictions section, built from one instanced box per plot.
+ * A small, colourful model of Dubai for the Jurisdictions section: a sand plate in a blue sea under a
+ * sunset sky (the card's own background), one instanced box per plot, and one landmark per layout.
  * Scroll progress (0 to 2) morphs it through three layouts in a wave that runs across the grid:
- *   0  Mainland  a dense skyline, tallest in the centre
- *   1  Free zone a low district inside a glowing zone boundary, the rest flattened to plots
- *   2  Offshore  everything sinks into a gently rolling sea, a few blocks float on an island
+ *   0  Mainland  a dense skyline in glass blue, gold and sand around the Burj Khalifa
+ *   1  Free zone a low district inside a glowing zone boundary, parks outside, the Dubai Frame inside
+ *   2  Offshore  everything sinks into a gently rolling sea, an island carries the Burj Al Arab
  * The camera drifts slowly and leans toward the pointer.
  */
 export type JurisdictionScene = { setProgress(p: number): void; setVisible(v: boolean): void; dispose(): void };
@@ -25,16 +26,16 @@ export function createJurisdictionScene(canvas: HTMLCanvasElement): Jurisdiction
   renderer.outputColorSpace = THREE.SRGBColorSpace;
 
   const scene = new THREE.Scene();
-  scene.fog = new THREE.Fog(0xeef6f5, 22, 42);
+  scene.fog = new THREE.Fog(0xfbe3d4, 24, 46);
   const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 100);
   const rig = new THREE.Group();
   scene.add(rig);
 
-  scene.add(new THREE.HemisphereLight(0xffffff, 0xbfe3de, 1.6));
-  const sun = new THREE.DirectionalLight(0xffffff, 2.2);
+  scene.add(new THREE.HemisphereLight(0xdcefff, 0xf3d6b8, 1.7));
+  const sun = new THREE.DirectionalLight(0xfff0dc, 2.4);
   sun.position.set(8, 14, 6);
   scene.add(sun);
-  const rim = new THREE.DirectionalLight(0x46c7b6, 1.2);
+  const rim = new THREE.DirectionalLight(0xffb48a, 1.1);
   rim.position.set(-10, 6, -8);
   scene.add(rim);
 
@@ -44,6 +45,71 @@ export function createJurisdictionScene(canvas: HTMLCanvasElement): Jurisdiction
   const mesh = new THREE.InstancedMesh(geo, mat, COUNT);
   mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   rig.add(mesh);
+
+  // Sand plate under the city, in a sea that runs out to the horizon (the fog)
+  const half = (N * GAP) / 2 + 0.45;
+  const plateMat = new THREE.MeshStandardMaterial({ color: 0xedd5b3, roughness: 0.9 });
+  const plate = new THREE.Mesh(new THREE.BoxGeometry(half * 2, 0.35, half * 2), plateMat);
+  plate.position.y = -0.175;
+  rig.add(plate);
+  const seaMat = new THREE.MeshStandardMaterial({ color: 0x3fa7d6, roughness: 0.35, metalness: 0.1 });
+  const seaPlane = new THREE.Mesh(new THREE.CircleGeometry(60, 64), seaMat);
+  seaPlane.rotation.x = -Math.PI / 2;
+  seaPlane.position.y = -0.3;
+  rig.add(seaPlane);
+
+  // Landmarks, one per layout; each grows out of the ground while its layout is on
+  const glassMat = new THREE.MeshStandardMaterial({ color: 0xeaf3fb, roughness: 0.2, metalness: 0.25, emissive: 0x7fb6e3, emissiveIntensity: 0.28 });
+  const goldMat = new THREE.MeshStandardMaterial({ color: 0xe6a93a, roughness: 0.35, metalness: 0.45 });
+  const sailMat = new THREE.MeshStandardMaterial({ color: 0xfbfaf7, roughness: 0.45, side: THREE.DoubleSide });
+  const owned: THREE.BufferGeometry[] = [];
+  const keep = <G extends THREE.BufferGeometry>(g: G) => (owned.push(g), g);
+
+  // Burj Khalifa: stacked, tapering setbacks and a spire (about 10 units tall)
+  const burj = new THREE.Group();
+  let by = 0;
+  [[0.85, 1.6], [0.7, 1.45], [0.57, 1.3], [0.46, 1.2], [0.36, 1.05], [0.27, 0.95], [0.18, 0.85]].forEach(([rad, h]) => {
+    const tier = new THREE.Mesh(keep(new THREE.CylinderGeometry(rad * 0.86, rad, h, 6)), glassMat);
+    tier.position.y = by + h / 2;
+    burj.add(tier);
+    by += h;
+  });
+  const spire = new THREE.Mesh(keep(new THREE.ConeGeometry(0.1, 1.4, 6)), glassMat);
+  spire.position.y = by + 0.7;
+  burj.add(spire);
+  const burjTop = by + 1.4;
+  rig.add(burj);
+
+  // Dubai Frame: two gold towers and the bridge across the top
+  const frame3d = new THREE.Group();
+  const pillarG = keep(new THREE.BoxGeometry(0.42, 3.4, 0.42));
+  [-0.95, 0.95].forEach((x) => {
+    const p = new THREE.Mesh(pillarG, goldMat);
+    p.position.set(x, 1.7, 0);
+    frame3d.add(p);
+  });
+  const bridge = new THREE.Mesh(keep(new THREE.BoxGeometry(2.32, 0.42, 0.42)), goldMat);
+  bridge.position.y = 3.4 - 0.21;
+  frame3d.add(bridge);
+  rig.add(frame3d);
+
+  // Burj Al Arab: a white sail on its mast, on the offshore island
+  const arab = new THREE.Group();
+  const sailShape = new THREE.Shape();
+  sailShape.moveTo(0, 0);
+  sailShape.lineTo(1.25, 0);
+  sailShape.quadraticCurveTo(1.15, 2.3, 0, 3.3);
+  sailShape.lineTo(0, 0);
+  const sail = new THREE.Mesh(keep(new THREE.ExtrudeGeometry(sailShape, { depth: 0.55, bevelEnabled: false })), sailMat);
+  sail.position.z = -0.275;
+  arab.add(sail);
+  const mast = new THREE.Mesh(keep(new THREE.CylinderGeometry(0.06, 0.08, 3.9, 8)), glassMat);
+  mast.position.set(-0.08, 1.95, 0);
+  arab.add(mast);
+  arab.rotation.y = -0.6;
+  const arabTop = 3.9;
+  rig.add(arab);
+  [burj, frame3d, arab].forEach((g) => (g.visible = false));
 
   // Zone boundary for the free zone layout
   const ringMat = new THREE.MeshBasicMaterial({ color: 0x12a39a, transparent: true, opacity: 0, side: THREE.DoubleSide });
@@ -58,11 +124,16 @@ export function createJurisdictionScene(canvas: HTMLCanvasElement): Jurisdiction
   rig.add(halo);
 
   // Per plot targets for each layout: height, y offset and colour
-  const white = new THREE.Color(0xf4f8f8);
-  const mint = new THREE.Color(0xcfeae6);
+  const white = new THREE.Color(0xf7f3ec);
+  const sand = new THREE.Color(0xe9c99c);
+  const gold = new THREE.Color(0xf0b450);
+  const glass = new THREE.Color(0x5aa9e6);
+  const navy = new THREE.Color(0x2f6fb3);
   const teal = new THREE.Color(0x12a39a);
-  const deep = new THREE.Color(0x01686a);
-  const sea = new THREE.Color(0x9fd8d0);
+  const coral = new THREE.Color(0xf08a6c);
+  const park = new THREE.Color(0x9fd49a);
+  const sea = new THREE.Color(0x56b7e0);
+  const seaLight = new THREE.Color(0x8fd0ec);
 
   const pos: [number, number][] = [];
   const H: number[][] = [[], [], []];
@@ -78,23 +149,28 @@ export function createJurisdictionScene(canvas: HTMLCanvasElement): Jurisdiction
     const r = rand(i, 1);
     delay.push((x + z) / (N * GAP * 2) + 0.5);
 
-    // Mainland: tall in the middle, noisy, a few deep teal towers
-    const m = Math.max(0.25, (1 - d / 10) * 6.5 * (0.45 + r * 0.75));
+    // Mainland: tall in the middle, noisy, glass and gold towers; a low plaza and a lower ring round the
+    // Burj Khalifa so it stands clear of the skyline
+    const plaza = d < 1.3;
+    const m = plaza ? 0.12 : Math.max(0.25, (1 - d / 10) * 6.5 * (0.45 + r * 0.75) * (d < 3.3 ? 0.5 : 1));
     H[0].push(m);
-    C[0].push(m > 5 ? deep.clone() : m > 3.6 ? teal.clone() : r > 0.5 ? white.clone() : mint.clone());
+    const r6 = rand(i, 6);
+    C[0].push(plaza ? sand.clone() : m > 4.6 ? (r6 > 0.5 ? glass.clone() : navy.clone()) : m > 3 ? (r6 > 0.6 ? gold.clone() : r6 > 0.25 ? glass.clone() : teal.clone()) : r6 > 0.86 ? coral.clone() : r6 > 0.45 ? white.clone() : sand.clone());
 
-    // Free zone: low blocks inside the boundary, plots outside
+    // Free zone: low colourful blocks inside the boundary, parks outside, a plaza for the Dubai Frame
     const inside = d < 4.9;
-    const f = inside ? 0.6 + rand(i, 2) * 2.4 : 0.08;
+    const fPlaza = d < 2;
+    const f = fPlaza ? 0.1 : inside ? 0.6 + rand(i, 2) * 2.4 : 0.08;
     H[1].push(f);
-    C[1].push(inside ? (f > 2.4 ? teal.clone() : rand(i, 3) > 0.4 ? white.clone() : mint.clone()) : mint.clone());
+    const r3 = rand(i, 3);
+    C[1].push(fPlaza ? sand.clone() : inside ? (f > 2.4 ? glass.clone() : r3 > 0.75 ? teal.clone() : r3 > 0.55 ? gold.clone() : r3 > 0.45 ? coral.clone() : white.clone()) : park.clone());
 
-    // Offshore: a small island off centre, sea everywhere else
+    // Offshore: a small island off centre, sea everywhere else; the Burj Al Arab stands on its middle
     const id = Math.hypot(x - 2.2, z + 1.6);
     const onIsle = id < 1.7;
     isle.push(onIsle);
-    H[2].push(onIsle ? 0.5 + rand(i, 4) * 1.4 : 0.06);
-    C[2].push(onIsle ? (rand(i, 5) > 0.55 ? teal.clone() : white.clone()) : sea.clone());
+    H[2].push(onIsle ? (id < 0.8 ? 0.3 : 0.4 + rand(i, 4) * 0.8) : 0.06);
+    C[2].push(onIsle ? (id < 0.8 ? sand.clone() : rand(i, 5) > 0.55 ? gold.clone() : white.clone()) : rand(i, 7) > 0.5 ? sea.clone() : seaLight.clone());
   }
 
   // Plots the labels hang from: the tallest mainland tower, the tallest free zone block
@@ -105,11 +181,11 @@ export function createJurisdictionScene(canvas: HTMLCanvasElement): Jurisdiction
   }
   const heights = new Float32Array(COUNT);
     const anchor: Record<string, () => [number, number, number]> = {
-    "m-tower": () => [pos[im][0], heights[im] + 0.2, pos[im][1]],
+    "m-tower": () => [0, burjTop * burj.scale.y + 0.2, 0],
     "m-edge": () => [pos[N * 11 + 1][0], heights[N * 11 + 1] + 0.1, pos[N * 11 + 1][1]],
     "f-block": () => [pos[iff][0], heights[iff] + 0.2, pos[iff][1]],
     "f-ring": () => [-3.7, 0.1, 3.7],
-    "o-isle": () => [2.2, 2.2 + Math.sin(time * 1.2) * 0.12, -1.6],
+    "o-isle": () => [2.2, arab.position.y + arabTop * arab.scale.y + 0.2, -1.6],
     "o-sea": () => [-1.2, 0.3, 4.6],
   };
   const labels = Array.from(canvas.parentElement?.querySelectorAll<HTMLElement>("[data-anchor]") ?? []).map((el) => ({
@@ -196,6 +272,17 @@ export function createJurisdictionScene(canvas: HTMLCanvasElement): Jurisdiction
     mesh.instanceMatrix.needsUpdate = true;
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
 
+    // Landmarks grow out of the ground with their own layout and sink back as it leaves
+    const grow = (g: THREE.Group, w: number) => {
+      const e = ease(Math.max(0, Math.min(1, w)));
+      g.visible = e > 0.01;
+      g.scale.set(0.6 + e * 0.4, Math.max(0.001, e), 0.6 + e * 0.4);
+    };
+    grow(burj, 1 - cur * 1.4);
+    grow(frame3d, 1 - Math.abs(cur - 1) * 1.4);
+    grow(arab, (cur - 1) * 1.4 - 0.2);
+    arab.position.set(2.2, 0.3 + 0.25 + Math.sin(time * 1.2) * 0.12, -1.6);
+
     const fz = Math.max(0, 1 - Math.abs(cur - 1));
     ringMat.opacity = fz * (0.75 + Math.sin(time * 2) * 0.2);
     haloMat.opacity = fz * 0.12;
@@ -247,6 +334,8 @@ export function createJurisdictionScene(canvas: HTMLCanvasElement): Jurisdiction
       canvas.removeEventListener("pointermove", onMove);
       canvas.removeEventListener("pointerleave", onLeave);
       geo.dispose(); mat.dispose(); ringMat.dispose(); haloMat.dispose();
+      plate.geometry.dispose(); plateMat.dispose(); seaPlane.geometry.dispose(); seaMat.dispose();
+      owned.forEach((g) => g.dispose()); glassMat.dispose(); goldMat.dispose(); sailMat.dispose();
       ring.geometry.dispose(); halo.geometry.dispose();
       mesh.dispose();
       renderer.dispose();
