@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { ArrowUpRight, Boxes, Building2, Globe } from "lucide-react";
+import { ArrowUpRight, Boxes, Building2, Globe, Rotate3d } from "lucide-react";
 import { useLenis } from "@/components/SmoothScroll";
 import { Button } from "./Button";
 import { comparison, jurisdictions } from "./data";
@@ -52,6 +52,9 @@ export function Jurisdictions() {
   const bars = useRef<(HTMLSpanElement | null)[]>([]);
   const [active, setActive] = useState(0);
   const [table, setTable] = useState(false);
+  const [dragged, setDragged] = useState(false);
+  const root = useRef<HTMLElement>(null);
+  const entered = useRef(false);
   const lenis = useLenis();
 
   // WebGL city, loaded once the section comes near the viewport
@@ -65,6 +68,8 @@ export function Jurisdictions() {
           if (dead || gl.current) return;
           try {
             gl.current = createJurisdictionScene(c);
+            // If the section already made its entrance, the city rises as soon as it exists
+            gl.current.setRise(entered.current || matchMedia("(prefers-reduced-motion: reduce)").matches);
             gl.current.setProgress(pin.current ? pin.current.progress * 2 : 0);
             gl.current.setVisible(true);
           } catch { /* no WebGL: the gradient card stays */ }
@@ -74,6 +79,60 @@ export function Jurisdictions() {
     }, { rootMargin: "200px" });
     io.observe(c);
     return () => { dead = true; io.disconnect(); gl.current?.dispose(); gl.current = null; };
+  }, []);
+
+  // Entrance, desktop and phone: as the section comes into view the jurisdiction buttons pop up one
+  // by one, the details rise, the city card opens out of a rounded clip, its dial and counter slide in
+  // and the city itself grows out of the plate. Reversed when the section goes back below the screen.
+  // The heading's words rise through ScrollFX (data-split). An IntersectionObserver, not a
+  // ScrollTrigger, so the pin below it cannot shift where it starts.
+  useEffect(() => {
+    const el = root.current;
+    if (!el) return;
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      entered.current = true;
+      return;
+    }
+    const q = gsap.utils.selector(el);
+    const tabs = q<HTMLElement>("[role=tab]");
+    const tl = gsap.timeline({ paused: true, defaults: { ease: "expo.out" } });
+    // The buttons carry a CSS transform transition for hover; it is switched off while GSAP moves them
+    tl.set(tabs, { transition: "none" }, 0)
+      .fromTo(tabs, { y: 46, scale: 0.86, autoAlpha: 0 }, { y: 0, scale: 1, autoAlpha: 1, duration: 1.2, ease: "back.out(1.6)", stagger: 0.12 }, 0.15)
+      .set(tabs, { clearProps: "transition" })
+      .fromTo(q("[data-jur-panel]"), { y: 40, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 1.3 }, 0.45)
+      .fromTo(q("[data-jur-city]"), { y: 70, scale: 0.94, autoAlpha: 0 }, { y: 0, scale: 1, autoAlpha: 1, duration: 1.5 }, 0)
+      .fromTo(q("[data-jur-card]"), { clipPath: "inset(10% 8% 10% 8% round 48px)" }, { clipPath: "inset(0% 0% 0% 0% round 28px)", duration: 1.6, ease: "power3.inOut" }, 0)
+      .fromTo(q("[data-jur-ui]"), { y: 24, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 1, stagger: 0.12 }, 0.8);
+    let shown = false;
+    const io = new IntersectionObserver(
+      ([e]) => {
+        if (e.isIntersecting && !shown) {
+          shown = entered.current = true;
+          tl.timeScale(1).play();
+          gl.current?.setRise(true);
+        } else if (!e.isIntersecting && shown && e.boundingClientRect.top > 0) {
+          shown = entered.current = false;
+          tl.timeScale(1.8).reverse();
+          gl.current?.setRise(false);
+        }
+      },
+      { rootMargin: "0px 0px -18% 0px" },
+    );
+    io.observe(el);
+    return () => {
+      io.disconnect();
+      tl.kill();
+    };
+  }, []);
+
+  // Hide the "Drag to rotate" hint after the first drag
+  useEffect(() => {
+    const el = root.current;
+    if (!el) return;
+    const on = () => setDragged(true);
+    el.addEventListener("jur-drag", on);
+    return () => el.removeEventListener("jur-drag", on);
   }, []);
 
   // Desktop: pin the stage and let the scroll drive the city and the copy
@@ -118,20 +177,21 @@ export function Jurisdictions() {
   }
 
   return (
-    <section className="relative" aria-labelledby="jur-title">
+    <section ref={root} className="relative" aria-labelledby="jur-title">
       <div ref={stage} className="lg:flex lg:h-[100svh] lg:items-center">
-        <div className="wrap grid w-full items-center gap-8 py-12 lg:grid-cols-12 lg:gap-8 lg:pt-[96px] lg:pb-10">
+        {/* Short laptop screens (768px tall and less): tighter spacing and type so the whole column fits the pinned stage */}
+        <div className="wrap grid w-full items-center gap-8 py-12 lg:grid-cols-12 lg:gap-8 lg:pt-[96px] lg:pb-10 lg:[@media(max-height:760px)]:pt-[80px] lg:[@media(max-height:760px)]:pb-6">
           {/* Copy */}
           <div className="contents lg:col-span-5 lg:block">
             <div className="order-1">
             <p className="t-eyebrow text-ash">Jurisdictions</p>
-            <h2 id="jur-title" className="mt-5 max-w-[14ch] text-[clamp(34px,3.4vw,54px)] leading-[1.04] tracking-[-0.035em]">
+            <h2 id="jur-title" data-split className="mt-5 max-w-[14ch] text-[clamp(34px,3.4vw,54px)] leading-[1.04] tracking-[-0.035em] lg:[@media(max-height:760px)]:mt-3 lg:[@media(max-height:760px)]:max-w-[17ch] lg:[@media(max-height:760px)]:text-[40px]">
               Where should your company be registered?
             </h2>
             </div>
 
             {/* Jurisdiction buttons: the active one filled, the others raised white buttons */}
-            <div role="tablist" aria-label="Jurisdictions" className="order-3 grid grid-cols-3 gap-2 sm:gap-3 lg:mt-10">
+            <div role="tablist" aria-label="Jurisdictions" className="order-3 grid grid-cols-3 gap-2 sm:gap-3 lg:mt-10 lg:[@media(max-height:760px)]:mt-6">
               {jurisdictions.map((j, i) => {
                 const on = active === i;
                 const Icon = icons[i];
@@ -169,7 +229,7 @@ export function Jurisdictions() {
             </div>
 
             {/* Panels share one grid cell; the active one rolls in */}
-            <div className="order-4 grid lg:mt-9">
+            <div data-jur-panel className="order-4 grid lg:mt-9 lg:[@media(max-height:760px)]:mt-6">
               {jurisdictions.map((j, i) => {
                 const d = detail[j.key];
                 const on = active === i;
@@ -178,11 +238,11 @@ export function Jurisdictions() {
                     <div className={`jur-roll ${on ? "is-on" : i < active ? "is-up" : ""}`}>
                       <p className="flex items-baseline gap-2 leading-none tracking-[-0.04em]">
                         {d.unit && <span className="text-[20px] text-ash">{d.unit}</span>}
-                        <span className="text-[clamp(48px,4.6vw,72px)] font-medium">{d.figure}</span>
+                        <span className="text-[clamp(48px,4.6vw,72px)] font-medium lg:[@media(max-height:760px)]:text-[52px]">{d.figure}</span>
                       </p>
                       <p className="mt-2 text-[15px] text-ash">{d.note}</p>
-                      <p className="mt-6 max-w-[38ch] text-[17px] leading-[1.5]">{j.line}</p>
-                      <dl className="mt-6 flex flex-wrap gap-2">
+                      <p className="mt-6 max-w-[38ch] text-[17px] leading-[1.5] lg:[@media(max-height:760px)]:mt-4">{j.line}</p>
+                      <dl className="mt-6 flex flex-wrap gap-2 lg:[@media(max-height:760px)]:mt-4">
                         {d.facts.map(([k, v]) => (
                           <div key={k} className="flex items-center gap-2 rounded-full bg-white/70 py-1.5 pr-3.5 pl-1.5 text-[14px] shadow-[0_0_0_1px_rgba(1,104,106,0.14)]">
                             <dt className="rounded-full bg-[#e6f4f2] px-2 py-0.5 text-[12px] text-[#01686a]">{k}</dt>
@@ -190,7 +250,7 @@ export function Jurisdictions() {
                           </div>
                         ))}
                       </dl>
-                      <Link href={j.href} className="group/l mt-8 inline-flex items-center gap-3 text-[16px] font-medium">
+                      <Link href={j.href} className="group/l mt-8 inline-flex items-center gap-3 text-[16px] font-medium lg:[@media(max-height:760px)]:mt-5">
                         <span aria-hidden className="grid size-11 place-items-center rounded-full bg-[#01686a] text-white transition-transform duration-500 ease-[cubic-bezier(.16,1,.3,1)] group-hover/l:rotate-45">
                           <ArrowUpRight size={18} />
                         </span>
@@ -204,9 +264,10 @@ export function Jurisdictions() {
           </div>
 
           {/* 3D city */}
-          <div className="relative order-2 lg:order-none lg:col-span-7">
-            <div className="relative h-[clamp(300px,80vw,460px)] overflow-hidden rounded-[28px] bg-[linear-gradient(180deg,#9fd3f5_0%,#cfe6f4_38%,#fbe3d4_72%,#fcd2b6_100%)] shadow-[inset_0_0_0_1px_rgba(1,104,106,0.12)] lg:h-[min(72svh,640px)]">
-              <canvas ref={canvas} aria-hidden className="absolute inset-0 size-full" />
+          <div data-jur-city className="relative order-2 lg:order-none lg:col-span-7">
+            <div data-jur-card className="relative h-[clamp(300px,80vw,460px)] overflow-hidden rounded-[28px] bg-[linear-gradient(180deg,#9fd3f5_0%,#cfe6f4_38%,#fbe3d4_72%,#fcd2b6_100%)] shadow-[inset_0_0_0_1px_rgba(1,104,106,0.12)] lg:h-[min(72svh,640px)]">
+              {/* Drag to turn the model; touch-pan-y keeps vertical swipes scrolling the page on phones */}
+              <canvas ref={canvas} aria-hidden data-drag className="absolute inset-0 size-full touch-pan-y" />
 
               {/* Labels that hang from the model; positioned every frame by the scene */}
               {callouts.map((c) => (
@@ -221,7 +282,7 @@ export function Jurisdictions() {
               ))}
 
               {/* Setup time dial */}
-              <div className="pointer-events-none absolute bottom-4 left-4 flex items-center gap-3 rounded-2xl bg-white/75 p-2 pr-3.5 sm:bottom-auto sm:top-5 sm:left-5 sm:p-2.5 sm:pr-4 shadow-[0_10px_30px_-18px_rgba(1,72,74,0.5)] backdrop-blur-md">
+              <div data-jur-ui className="pointer-events-none absolute bottom-4 left-4 flex items-center gap-3 rounded-2xl bg-white/75 p-2 pr-3.5 sm:bottom-auto sm:top-5 sm:left-5 sm:p-2.5 sm:pr-4 shadow-[0_10px_30px_-18px_rgba(1,72,74,0.5)] backdrop-blur-md">
                 <svg viewBox="0 0 44 44" className="size-10 -rotate-90 sm:size-12" aria-hidden>
                   <circle cx="22" cy="22" r="18" fill="none" stroke="#e0e8e8" strokeWidth="4" />
                   <circle
@@ -242,7 +303,15 @@ export function Jurisdictions() {
                 <span key={active} className="jur-ghost hidden sm:inline text-[clamp(40px,5vw,84px)] leading-none font-medium tracking-[-0.05em] text-[#01686a]/10">
                   {jurisdictions[active].name}
                 </span>
-                <span className="mb-1 ml-auto text-[12px] tracking-[0.08em] text-ash uppercase tabular-nums">0{active + 1} / 03</span>
+                <span data-jur-ui className="mb-1 ml-auto flex items-center gap-3">
+                  <span
+                    className={`hidden items-center gap-1.5 rounded-full bg-white/75 px-3 py-1.5 text-[12px] font-medium text-[#01585a] shadow-[0_8px_20px_-14px_rgba(1,72,74,0.5)] backdrop-blur-md transition-opacity duration-500 sm:flex ${dragged ? "opacity-0" : "opacity-100"}`}
+                  >
+                    <Rotate3d size={14} strokeWidth={2} />
+                    Drag to rotate
+                  </span>
+                  <span className="text-[12px] tracking-[0.08em] text-ash uppercase tabular-nums">0{active + 1} / 03</span>
+                </span>
               </div>
             </div>
           </div>

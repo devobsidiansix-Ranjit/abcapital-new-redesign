@@ -62,27 +62,29 @@ export function ScrollFX() {
       // Content never fades while it is on screen: it resets only once it is back below the fold.
       const TOGGLE = "play none none reverse";
 
-      // 1. Headings: words rise out of their masks
+      // 1. Headings: words rise out of their masks. They start once the heading is well inside the
+      // screen (not at the very bottom edge) with a soft, long ease, so the rise is actually seen
       document.querySelectorAll<HTMLElement>(`${SECTION} h2.t-h2, ${SECTION} h2.t-h3, .abh [data-split]`).forEach((h) => {
         const words = splitWords(h);
-        gsap.fromTo(words, { yPercent: 115, rotate: 6 }, { yPercent: 0, rotate: 0, duration: 1.1, ease: "expo.out", stagger: 0.05, scrollTrigger: { trigger: h, start: "top 92%", toggleActions: TOGGLE } });
+        gsap.fromTo(words, { yPercent: 115, rotate: 6 }, { yPercent: 0, rotate: 0, duration: 1.5, ease: "power3.out", stagger: 0.09, scrollTrigger: { trigger: h, start: "top 82%", toggleActions: TOGGLE } });
       });
 
       // 2 and 3. Copy, rows, tiles and figures: staggered batches, in and out
       // Content inside panels that open and close in place (.abh-reveal accordions) and lists
-      // marked data-static are left alone: their position moves with every click, so a scroll
+      // marked data-static are left alone (and tab panels, which animate themselves): their position moves with every click, so a scroll
       // reveal would leave them hidden.
       const batch = (sel: string, from: gsap.TweenVars) => {
-        const els = Array.from(document.querySelectorAll<HTMLElement>(sel)).filter((e) => !e.closest(".abh-reveal, [data-static]"));
+        const els = Array.from(document.querySelectorAll<HTMLElement>(sel)).filter((e) => !e.closest(".abh-reveal, [data-static], [role=tabpanel]"));
         if (!els.length) return;
         gsap.set(els, from);
         ScrollTrigger.batch(els, {
-          start: "top 94%",
-          onEnter: (b) => gsap.to(b, { y: 0, x: 0, autoAlpha: 1, rotate: 0, duration: 1.1, ease: "expo.out", stagger: 0.07, overwrite: true }),
+          // Starts a little inside the screen, with a soft ease, so the copy is seen arriving
+          start: "top 86%",
+          onEnter: (b) => gsap.to(b, { y: 0, x: 0, autoAlpha: 1, rotate: 0, duration: 1.4, ease: "power3.out", stagger: 0.12, overwrite: true }),
           onLeaveBack: (b) => gsap.set(b, { ...from, overwrite: true }),
         });
       };
-      batch(`${SECTION} :is(.t-eyebrow, .t-body, .t-h3:not(h2)), .abh > footer .t-eyebrow`, { y: 30, autoAlpha: 0 });
+      batch(`${SECTION} :is(.t-eyebrow, .t-body, .t-h3:not(h2)), .abh > footer .t-eyebrow`, { y: 40, autoAlpha: 0 });
       batch(`${SECTION} :is(ul, ol, dl):not([data-track], [data-row], [role=tabpanel]) > :is(li, div):not([data-card], [data-row]), .abh > footer nav li`, { y: 50, autoAlpha: 0 });
 
       // 4. Images: the clip opens with the scroll, and a parallax runs the whole time they are on screen
@@ -146,7 +148,7 @@ export function ScrollFX() {
         dot.style.opacity = "1";
         const t = e.target as Element | null;
         // Video thumbnails keep the small dot: the big inverted disc read as a bubble over the picture
-        const big = !t?.closest?.("[data-vcard]") && !!t?.closest?.("a, button, summary, label, [role=tab], [data-card], [data-pill], .hbtn");
+        const big = !t?.closest?.("[data-vcard]") && !!t?.closest?.("a, button, summary, label, [role=tab], [data-card], [data-pill], [data-drag], .hbtn");
         pos.ts = big ? 1 : 0.2;
       };
       const onLeave = () => (dot.style.opacity = "0");

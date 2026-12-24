@@ -7,9 +7,11 @@ import * as THREE from "three";
  *   0  Mainland  a dense skyline in glass blue, gold and sand around the Burj Khalifa
  *   1  Free zone a low district inside a glowing zone boundary, parks outside, the Dubai Frame inside
  *   2  Offshore  everything sinks into a gently rolling sea, an island carries the Burj Al Arab
- * The camera drifts slowly and leans toward the pointer.
+ * The camera drifts slowly and leans toward the pointer. Dragging the canvas turns the model (left and
+ * right, and a little up and down with a mouse); let go and it keeps turning briefly, then slows down.
+ * setRise(true) raises the city out of the plate in a wave (the section's entrance); false lowers it.
  */
-export type JurisdictionScene = { setProgress(p: number): void; setVisible(v: boolean): void; dispose(): void };
+export type JurisdictionScene = { setProgress(p: number): void; setVisible(v: boolean): void; setRise(on: boolean): void; dispose(): void };
 
 const N = 15;
 const COUNT = N * N;
@@ -207,6 +209,10 @@ export function createJurisdictionScene(canvas: HTMLCanvasElement): Jurisdiction
   let target = 0, cur = 0;
   let visible = false, raf = 0, last = performance.now(), time = 0;
   const pointer = { x: 0, y: 0, tx: 0, ty: 0 };
+  // Drag to turn: yaw is free, tilt is held to a small range so the plate never flips
+  const spin = { yaw: 0, tilt: 0, vel: 0, down: false, id: -1, lx: 0, ly: 0 };
+  // Entrance: 0 is a flat plate, 1 the full city
+  let rise = 0, riseTo = 0;
 
   const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
@@ -225,13 +231,35 @@ export function createJurisdictionScene(canvas: HTMLCanvasElement): Jurisdiction
   ro.observe(canvas);
 
   function onMove(e: PointerEvent) {
+    if (spin.down && e.pointerId === spin.id) {
+      const dx = e.clientX - spin.lx, dy = e.clientY - spin.ly;
+      spin.lx = e.clientX; spin.ly = e.clientY;
+      spin.yaw += dx * 0.008;
+      spin.vel = dx * 0.008;
+      if (e.pointerType === "mouse") spin.tilt = Math.max(-0.12, Math.min(0.3, spin.tilt + dy * 0.003));
+      return;
+    }
     const r = canvas.getBoundingClientRect();
     pointer.tx = ((e.clientX - r.left) / r.width) * 2 - 1;
     pointer.ty = ((e.clientY - r.top) / r.height) * 2 - 1;
   }
+  function onDown(e: PointerEvent) {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    spin.down = true; spin.id = e.pointerId; spin.lx = e.clientX; spin.ly = e.clientY; spin.vel = 0;
+    try { canvas.setPointerCapture(e.pointerId); } catch {}
+    canvas.dispatchEvent(new CustomEvent("jur-drag", { bubbles: true }));
+  }
+  function onUp(e: PointerEvent) {
+    if (e.pointerId !== spin.id) return;
+    spin.down = false; spin.id = -1;
+    try { canvas.releasePointerCapture(e.pointerId); } catch {}
+  }
   function onLeave() { pointer.tx = 0; pointer.ty = 0; }
   canvas.addEventListener("pointermove", onMove);
   canvas.addEventListener("pointerleave", onLeave);
+  canvas.addEventListener("pointerdown", onDown);
+  canvas.addEventListener("pointerup", onUp);
+  canvas.addEventListener("pointercancel", onUp);
 
   function frame(now: number) {
     raf = requestAnimationFrame(frame);
@@ -242,6 +270,9 @@ export function createJurisdictionScene(canvas: HTMLCanvasElement): Jurisdiction
     if (!Number.isFinite(cur)) cur = target;
     pointer.x += (pointer.tx - pointer.x) * Math.min(1, dt * 3);
     pointer.y += (pointer.ty - pointer.y) * Math.min(1, dt * 3);
+    // After a drag the model keeps turning with the flick and slows to a stop
+    if (!spin.down && Math.abs(spin.vel) > 0.0001) { spin.yaw += spin.vel; spin.vel *= Math.pow(0.04, dt); }
+    rise += Math.sign(riseTo - rise) * Math.min(Math.abs(riseTo - rise), dt * (riseTo > rise ? 0.75 : 1.5));
 
     for (let i = 0; i < COUNT; i++) {
       // Each plot changes a little after the one before it, so the morph rolls across the grid
@@ -261,6 +292,8 @@ export function createJurisdictionScene(canvas: HTMLCanvasElement): Jurisdiction
       else y = Math.sin(x * 0.7 + time * 1.4) * Math.cos(z * 0.6 + time) * 0.22 * off;
       // A slow breathing on the skyline so the city never sits still
       h *= 1 + Math.sin(time * 0.9 + i) * 0.015;
+      // Entrance: each plot rises a little after its neighbour, in a wave across the grid
+      h *= ease(Math.max(0, Math.min(1, rise * 1.8 - delay[i] * 0.8)));
 
       heights[i] = h + y;
       dummy.position.set(x, y, z);
@@ -278,9 +311,10 @@ export function createJurisdictionScene(canvas: HTMLCanvasElement): Jurisdiction
       g.visible = e > 0.01;
       g.scale.set(0.6 + e * 0.4, Math.max(0.001, e), 0.6 + e * 0.4);
     };
-    grow(burj, 1 - cur * 1.4);
-    grow(frame3d, 1 - Math.abs(cur - 1) * 1.4);
-    grow(arab, (cur - 1) * 1.4 - 0.2);
+    const r1 = Math.max(0, Math.min(1, rise * 1.6 - 0.6));
+    grow(burj, Math.min(1 - cur * 1.4, r1));
+    grow(frame3d, Math.min(1 - Math.abs(cur - 1) * 1.4, r1));
+    grow(arab, Math.min((cur - 1) * 1.4 - 0.2, r1));
     arab.position.set(2.2, 0.3 + 0.25 + Math.sin(time * 1.2) * 0.12, -1.6);
 
     const fz = Math.max(0, 1 - Math.abs(cur - 1));
@@ -288,8 +322,8 @@ export function createJurisdictionScene(canvas: HTMLCanvasElement): Jurisdiction
     haloMat.opacity = fz * 0.12;
     ring.scale.setScalar(0.92 + fz * 0.08);
 
-    rig.rotation.y = -0.35 + Math.sin(time * 0.12) * 0.18 + pointer.x * 0.25;
-    rig.rotation.x = pointer.y * 0.06;
+    rig.rotation.y = -0.35 + Math.sin(time * 0.12) * 0.18 + pointer.x * 0.25 + spin.yaw;
+    rig.rotation.x = pointer.y * 0.06 + spin.tilt;
 
     // Camera glides between the three shots
     const sa = Math.max(0, Math.min(1, Math.floor(cur))), st = ease(Math.max(0, Math.min(1, cur - sa))), sb = Math.min(2, sa + 1);
@@ -304,7 +338,7 @@ export function createJurisdictionScene(canvas: HTMLCanvasElement): Jurisdiction
     for (const l of labels) {
       const f = anchor[l.key];
       if (!f) continue;
-      const vis = Math.max(0, 1 - Math.abs(cur - l.state) * 2.6);
+      const vis = Math.max(0, 1 - Math.abs(cur - l.state) * 2.6) * Math.max(0, Math.min(1, rise * 2 - 1));
       if (vis <= 0.01) { l.el.style.opacity = "0"; continue; }
       v3.set(...f());
       rig.localToWorld(v3);
@@ -322,6 +356,7 @@ export function createJurisdictionScene(canvas: HTMLCanvasElement): Jurisdiction
 
   return {
     setProgress(p) { target = Math.max(0, Math.min(2, p)); },
+    setRise(on) { riseTo = on ? 1 : 0; },
     setVisible(v) {
       if (v === visible) return;
       visible = v;
@@ -333,6 +368,9 @@ export function createJurisdictionScene(canvas: HTMLCanvasElement): Jurisdiction
       ro.disconnect();
       canvas.removeEventListener("pointermove", onMove);
       canvas.removeEventListener("pointerleave", onLeave);
+      canvas.removeEventListener("pointerdown", onDown);
+      canvas.removeEventListener("pointerup", onUp);
+      canvas.removeEventListener("pointercancel", onUp);
       geo.dispose(); mat.dispose(); ringMat.dispose(); haloMat.dispose();
       plate.geometry.dispose(); plateMat.dispose(); seaPlane.geometry.dispose(); seaMat.dispose();
       owned.forEach((g) => g.dispose()); glassMat.dispose(); goldMat.dispose(); sailMat.dispose();
