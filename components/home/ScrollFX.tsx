@@ -62,11 +62,23 @@ export function ScrollFX() {
       // Content never fades while it is on screen: it resets only once it is back below the fold.
       const TOGGLE = "play none none reverse";
 
+      // Content inside a pinned block (the Jurisdictions stage, Statement, Videos) must name that pin,
+      // or after any refresh its start moves later by the pin's length: going back up, the heading
+      // and copy hid while still on screen. The sections create their pins before this runs.
+      const pins = ScrollTrigger.getAll()
+        .map((t) => t.pin)
+        .filter((p): p is HTMLElement => !!p);
+      const pinOf = (e: Element) => pins.find((p) => p !== e && p.contains(e));
+
       // 1. Headings: words rise out of their masks. They start once the heading is well inside the
       // screen (not at the very bottom edge) with a soft, long ease, so the rise is actually seen
       document.querySelectorAll<HTMLElement>(`${SECTION} h2.t-h2, ${SECTION} h2.t-h3, .abh [data-split]`).forEach((h) => {
         const words = splitWords(h);
-        gsap.fromTo(words, { yPercent: 115, rotate: 6 }, { yPercent: 0, rotate: 0, duration: 1.5, ease: "power3.out", stagger: 0.09, scrollTrigger: { trigger: h, start: "top 82%", toggleActions: TOGGLE } });
+        gsap.fromTo(
+          words,
+          { yPercent: 115, rotate: 6 },
+          { yPercent: 0, rotate: 0, duration: 1.5, ease: "power3.out", stagger: 0.09, scrollTrigger: { trigger: h, start: "top 82%", toggleActions: TOGGLE, pinnedContainer: pinOf(h) } },
+        );
       });
 
       // 2 and 3. Copy, rows, tiles and figures: staggered batches, in and out
@@ -77,12 +89,22 @@ export function ScrollFX() {
         const els = Array.from(document.querySelectorAll<HTMLElement>(sel)).filter((e) => !e.closest(".abh-reveal, [data-static], [role=tabpanel]"));
         if (!els.length) return;
         gsap.set(els, from);
-        ScrollTrigger.batch(els, {
-          // Starts a little inside the screen, with a soft ease, so the copy is seen arriving
-          start: "top 86%",
-          onEnter: (b) => gsap.to(b, { y: 0, x: 0, autoAlpha: 1, rotate: 0, duration: 1.4, ease: "power3.out", stagger: 0.12, overwrite: true }),
-          onLeaveBack: (b) => gsap.set(b, { ...from, overwrite: true }),
+        // One batch per pinned block (and one for everything outside a pin)
+        const groups = new Map<HTMLElement | undefined, HTMLElement[]>();
+        els.forEach((e) => {
+          const k = pinOf(e);
+          groups.set(k, [...(groups.get(k) ?? []), e]);
         });
+        groups.forEach((group, pinnedContainer) =>
+          ScrollTrigger.batch(group, {
+            // batch hands every option on to each trigger it makes; the types just do not list this one
+            ...({ pinnedContainer } as ScrollTrigger.BatchVars),
+            // Starts a little inside the screen, with a soft ease, so the copy is seen arriving
+            start: "top 86%",
+            onEnter: (b) => gsap.to(b, { y: 0, x: 0, autoAlpha: 1, rotate: 0, duration: 1.4, ease: "power3.out", stagger: 0.12, overwrite: true }),
+            onLeaveBack: (b) => gsap.set(b, { ...from, overwrite: true }),
+          }),
+        );
       };
       batch(`${SECTION} :is(.t-eyebrow, .t-body, .t-h3:not(h2)), .abh > footer .t-eyebrow`, { y: 40, autoAlpha: 0 });
       batch(`${SECTION} :is(ul, ol, dl):not([data-track], [data-row], [role=tabpanel]) > :is(li, div):not([data-card], [data-row]), .abh > footer nav li`, { y: 50, autoAlpha: 0 });
@@ -90,18 +112,30 @@ export function ScrollFX() {
       // 4. Images: the clip opens with the scroll, and a parallax runs the whole time they are on screen
       document.querySelectorAll<HTMLImageElement>(`${SECTION} img`).forEach((img) => {
         if (img.closest("[data-marquee], [role=img], [data-vcard], [data-static]") || img.style.clipPath) return;
-        gsap.fromTo(img, { clipPath: "inset(16% 10% 16% 10% round 28px)" }, { clipPath: "inset(0% 0% 0% 0% round 0px)", ease: "none", scrollTrigger: { trigger: img, start: "top bottom", end: "top 45%", scrub: 0.6 } });
+        gsap.fromTo(
+          img,
+          { clipPath: "inset(16% 10% 16% 10% round 28px)" },
+          { clipPath: "inset(0% 0% 0% 0% round 0px)", ease: "none", scrollTrigger: { trigger: img, start: "top bottom", end: "top 45%", scrub: 0.6, pinnedContainer: pinOf(img) } },
+        );
         // The zoomed parallax only runs inside a frame that clips it; a bare image would spill out of its column
         const frame = img.parentElement && getComputedStyle(img.parentElement);
         if (frame && /hidden|clip/.test(frame.overflow + frame.overflowX)) {
-          gsap.fromTo(img, { yPercent: -7, scale: 1.18 }, { yPercent: 7, scale: 1.18, ease: "none", scrollTrigger: { trigger: img, start: "top bottom", end: "bottom top", scrub: true } });
+          gsap.fromTo(
+            img,
+            { yPercent: -7, scale: 1.18 },
+            { yPercent: 7, scale: 1.18, ease: "none", scrollTrigger: { trigger: img, start: "top bottom", end: "bottom top", scrub: true, pinnedContainer: pinOf(img) } },
+          );
         }
       });
 
       // Anything marked data-speed drifts at its own rate
       document.querySelectorAll<HTMLElement>(".abh [data-speed]").forEach((el) => {
         const k = Number(el.dataset.speed) || 0.2;
-        gsap.fromTo(el, { y: () => innerHeight * k * 0.5 }, { y: () => -innerHeight * k * 0.5, ease: "none", scrollTrigger: { trigger: el, start: "top bottom", end: "bottom top", scrub: true, invalidateOnRefresh: true } });
+        gsap.fromTo(
+          el,
+          { y: () => innerHeight * k * 0.5 },
+          { y: () => -innerHeight * k * 0.5, ease: "none", scrollTrigger: { trigger: el, start: "top bottom", end: "bottom top", scrub: true, invalidateOnRefresh: true } },
+        );
       });
 
       // 5. Footer mega links slide in from the side

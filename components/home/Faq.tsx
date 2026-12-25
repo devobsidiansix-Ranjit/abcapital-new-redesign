@@ -6,13 +6,20 @@ import { faqGroups } from "./data";
 
 const useIso = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
-/** FAQs from the live site, in four tabs. A highlight slides under the active tab; answers open in place. */
+/**
+ * FAQs from the live site, in four tabs. A highlight slides under the active tab; answers open in place.
+ * Entrance: as the section comes into view the tab bar rises, its tabs follow one by one, the questions
+ * rise in a stagger and their + buttons pop in (the heading's words rise through ScrollFX). It hides
+ * again once the section is back below the screen. Switching tabs replays the questions' rise.
+ */
 export function Faq() {
   const [tab, setTab] = useState(0);
   const [open, setOpen] = useState<number | null>(0);
   const tabs = useRef<HTMLDivElement>(null);
   const bar = useRef<HTMLSpanElement>(null);
   const list = useRef<HTMLUListElement>(null);
+  const root = useRef<HTMLElement>(null);
+  const seen = useRef(false);
 
   useIso(() => {
     const place = (instant = false) => {
@@ -26,15 +33,76 @@ export function Faq() {
     return () => window.removeEventListener("resize", onResize);
   }, [tab]);
 
+  // Entrance on viewport entry. Built each time from the elements on the page, so it always uses
+  // the questions of the current tab. An IntersectionObserver reads the real position, whatever
+  // changes height above it.
   useEffect(() => {
-    if (!list.current || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    gsap.fromTo(list.current.children, { y: 24, opacity: 0 }, { y: 0, opacity: 1, duration: 0.7, ease: "expo.out", stagger: 0.05 });
+    const el = root.current;
+    if (!el || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      seen.current = true;
+      return;
+    }
+    const parts = () => {
+      const bar = tabs.current;
+      const btns = bar ? Array.from(bar.querySelectorAll<HTMLElement>("[role=tab]")) : [];
+      const rows = list.current ? Array.from(list.current.children) : [];
+      const plus = list.current ? Array.from(list.current.querySelectorAll<HTMLElement>("[data-plus]")) : [];
+      return { bar, btns, rows, plus };
+    };
+    const hide = () => {
+      const { bar, btns, rows, plus } = parts();
+      gsap.set(bar, { y: 30, scale: 0.97, autoAlpha: 0 });
+      gsap.set(btns, { y: 14, autoAlpha: 0 });
+      gsap.set(rows, { y: 44, autoAlpha: 0 });
+      gsap.set(plus, { scale: 0, rotate: -90 });
+    };
+    let tl: gsap.core.Timeline | undefined;
+    const show = () => {
+      const { bar, btns, rows, plus } = parts();
+      tl?.kill();
+      tl = gsap
+        .timeline({ defaults: { ease: "power3.out" } })
+        .to(bar, { y: 0, scale: 1, autoAlpha: 1, duration: 1.1 }, 0)
+        .to(btns, { y: 0, autoAlpha: 1, duration: 0.8, stagger: 0.08 }, 0.2)
+        .to(rows, { y: 0, autoAlpha: 1, duration: 1.1, stagger: 0.1 }, 0.3)
+        .to(plus, { scale: 1, rotate: 0, duration: 0.8, ease: "back.out(2)", stagger: 0.1 }, 0.6);
+    };
+    hide();
+    const io = new IntersectionObserver(
+      ([e]) => {
+        if (e.isIntersecting && !seen.current) {
+          seen.current = true;
+          show();
+        } else if (!e.isIntersecting && seen.current && e.boundingClientRect.top > 0) {
+          seen.current = false;
+          tl?.kill();
+          hide();
+        }
+      },
+      { rootMargin: "0px 0px -15% 0px" },
+    );
+    io.observe(el);
+    return () => {
+      io.disconnect();
+      tl?.kill();
+    };
+  }, []);
+
+  // Switching tabs: the new questions rise in (only once the section has made its entrance)
+  const firstTab = useRef(true);
+  useEffect(() => {
+    if (firstTab.current) {
+      firstTab.current = false;
+      return;
+    }
+    if (!list.current || !seen.current || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    gsap.fromTo(list.current.children, { y: 24, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.7, ease: "expo.out", stagger: 0.05 });
   }, [tab]);
 
   const group = faqGroups[tab];
 
   return (
-    <section className="sec relative" aria-labelledby="faq-title">
+    <section ref={root} className="sec relative" aria-labelledby="faq-title">
       <div className="wrap grid gap-10 lg:grid-cols-12 lg:gap-6">
         <div className="lg:col-span-4">
           <p className="t-eyebrow text-ash">FAQ</p>
@@ -70,7 +138,7 @@ export function Faq() {
                   <h3>
                     <button type="button" aria-expanded={on} onClick={() => setOpen(on ? null : i)} className="group flex w-full items-center justify-between gap-6 py-5 text-left text-[clamp(18px,1.5vw,22px)] leading-[1.3] tracking-[-0.02em]">
                       <span className="transition-colors duration-300 group-hover:text-copper-deep">{q}</span>
-                      <span aria-hidden className={`grid size-9 shrink-0 place-items-center rounded-full border transition-[rotate,background-color,color,border-color] duration-500 ${on ? "rotate-45 border-transparent bg-[#01686a] text-white" : "border-silver"}`}>
+                      <span data-plus aria-hidden className={`grid size-9 shrink-0 place-items-center rounded-full border transition-[rotate,background-color,color,border-color] duration-500 ${on ? "rotate-45 border-transparent bg-[#01686a] text-white" : "border-silver"}`}>
                         +
                       </span>
                     </button>
